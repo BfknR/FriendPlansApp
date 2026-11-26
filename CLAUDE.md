@@ -21,6 +21,8 @@ The full project definition and plan live in my Obsidian vault:
 - Flutter client and infra (Docker, CI, deploy): you can write code, but explain non-obvious lines.
 - After I finish a feature, ask me 2-3 questions to check I understand it.
 - At the end of a session, when I ask, update PROGRESS.md: done, next, open problems.
+- Commits: only add a `Co-Authored-By: Claude` trailer when the commit contains code you wrote.
+  My own work (backend, practice, docs) gets no trailer, even if you ran the commit.
 
 ## Stack
 - Backend: ASP.NET Core (.NET 10, Minimal APIs), EF Core + Npgsql, PostgreSQL
