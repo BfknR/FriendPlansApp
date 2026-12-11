@@ -1,7 +1,7 @@
 # Progress
 
 ## Current
-Week 1, step 1: SQL basics (SQLBolt lesson 2 done, lesson 3 next)
+Week 1, step 1: SQL basics (SQLBolt lessons 1-6 done, lesson 7 next)
 
 ## Done
 - Project defined (see Obsidian: 06 - Projects/Friend Plans App)
@@ -14,16 +14,23 @@ Week 1, step 1: SQL basics (SQLBolt lesson 2 done, lesson 3 next)
   with an identity primary key, NOT NULL on every column and the 14 SQLBolt movies
 - `practice/sqlbolt/02_select.sql`: SQLBolt lesson 1 exercises
 - `practice/sqlbolt/03_where.sql`: SQLBolt lesson 2 exercises (`WHERE`, `BETWEEN`, `NOT BETWEEN`)
+- `practice/sqlbolt/04_text.sql`: lesson 3 (`=` on text, `LIKE`, `!=`)
+- `practice/sqlbolt/05_order_limit.sql`: lesson 4 (`ORDER BY`, `DESC`, `DISTINCT`, `LIMIT`, `OFFSET`)
+- `practice/sqlbolt/06_cities.sql`: rerunnable script for `north_american_cities` (12 rows)
+- `practice/sqlbolt/07_review.sql`: lesson 5 review queries
+- `practice/sqlbolt/08_boxoffice.sql`: rerunnable script for `boxoffice` (foreign key to `movies`, 14 rows)
+- `practice/sqlbolt/09_joins.sql`: lesson 6 (`JOIN ... ON`)
 
 ## Next
-- SQLBolt lesson 3 (filtering text: `=` on strings, `LIKE`) in `practice/sqlbolt/04_text.sql`
+- SQLBolt lesson 7 (`LEFT JOIN` / outer joins), then 8-12 (NULLs, expressions, aggregates, `GROUP BY`, execution order)
+- Lessons 13-18 (INSERT, UPDATE, DELETE, CREATE, ALTER, DROP): partly practiced already, go fast
 - Continue SQLBolt lessons on local Postgres
 - Check whether the ContosoPizza tutorial (week 2) is already finished
 
 ## Open problems / questions
 - Delete the local branch `backup/before-trailer-rewrite` (left over from the commit rewrite)
 - Write a README note on how AI is used in this project (in my own words)
-- Exercise 4 of lesson 2 is hardcoded (`year BETWEEN 1995 AND 2003`); redo it with `ORDER BY` + `LIMIT` after lesson 4
+- `01_movies.sql` can no longer be rerun on its own: `boxoffice` references `movies`, so drop `boxoffice` first (drop in reverse dependency order)
 
 ## Session log
 <!-- One line per session: date, what you did -->
@@ -31,3 +38,4 @@ Week 1, step 1: SQL basics (SQLBolt lesson 2 done, lesson 3 next)
 - 2026-11-26: Tutor session. Created the `movies` table and seed data, finished SQLBolt lesson 1. Topics: declarative SQL and the query planner, indexes and EXPLAIN, NOT NULL by default, primary keys and why ids exist, identity columns (BY DEFAULT vs ALWAYS), sequences and id gaps, rerunnable scripts vs migrations, reading psql prompts and errors, avoiding SELECT * in app code. Also: renamed master to main and pushed to GitHub, set the rule for co-author trailers.
 - 2026-12-09: Tutor session, SQLBolt lesson 2 parts 1-2. Topics: WHERE filters rows vs SELECT trims columns, logical order (FROM → WHERE → SELECT), comparison operators, AND/OR precedence (always parenthesize mixes), BETWEEN (inclusive) and IN, NULL and three-valued logic, IS NULL / IS NOT NULL, IS DISTINCT FROM, NOT NULL by default (nullable only when NULL has a domain meaning). Started part 3: half-open time ranges.
 - 2026-12-10: Finished lesson 2 tutor part 3 (half-open time ranges, why `BETWEEN` is wrong for timestamps, overlap check for two slots: `a_start < b_end AND b_start < a_end`, a known pattern to look up). Wrote SQLBolt lesson 2 exercises. Learned to run SQL from the terminal: `psql -c`, interactive `psql`, `\i` to run a file, `\d` to describe a table.
+- 2026-12-11: SQLBolt lessons 3-6. Topics: text filters (`=`, `LIKE`, `%`/`_`, `ILIKE`), single vs double quotes, `ORDER BY`/`DESC`/`DISTINCT`/`LIMIT`/`OFFSET` (redid the hardcoded lesson 2 exercise), clause order, why data is split into tables (one-to-many, no duplication, optional data), foreign keys with `REFERENCES` and why they block `DROP TABLE`, `JOIN ... ON`, tie-breaking in `ORDER BY`. Habits: select only needed columns, sanity-check results before saying done. Fixed IntelliSense by reconnecting the editor to the database.

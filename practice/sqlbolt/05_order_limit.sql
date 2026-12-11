@@ -1,0 +1,5 @@
+SELECT * FROM movies ORDER BY year LIMIT 5;
+SELECT DISTINCT director from movies ORDER BY director;
+SELECT * FROM movies ORDER BY year DESC LIMIT 4;
+SELECT * FROM movies ORDER BY title LIMIT 5;
+SELECT * FROM movies ORDER BY title LIMIT 5 OFFSET 5;

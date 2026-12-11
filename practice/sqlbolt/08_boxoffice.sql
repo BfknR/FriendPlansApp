@@ -1,0 +1,22 @@
+DROP TABLE if EXISTS boxoffice;
+CREATE TABLE boxoffice (
+    movie_id INTEGER PRIMARY KEY REFERENCES movies(id),
+    rating DOUBLE PRECISION NOT NULL,
+    domestic_sales BIGINT NOT NULL,
+    international_sales BIGINT NOT NULL
+);
+INSERT INTO boxoffice (movie_id, rating, domestic_sales, international_sales) VALUES
+    (1, 8.3, 191796233, 170162503),
+    (2, 7.2, 162798565, 200600000),
+    (3, 7.9, 245852179, 239163000),
+    (4, 8.1, 289916256, 272900000),
+    (5, 8.2, 380843261, 555900000),
+    (6, 8.0, 261441092, 370001000),
+    (7, 7.2, 244082982, 217900167),
+    (8, 8.0, 206445654, 417277164),
+    (9, 8.5, 223808164, 297503696),
+    (10, 8.3, 293004164, 438338580),
+    (11, 8.4, 415004880, 648167031),
+    (12, 6.4, 191452396, 368400000),
+    (13, 7.2, 237283207, 301700000),
+    (14, 7.4, 268492764, 475066843);
