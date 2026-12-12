@@ -1,0 +1,1 @@
+public record CreateMovieRequest(string Title, int Year);
