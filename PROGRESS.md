@@ -1,7 +1,7 @@
 # Progress
 
 ## Current
-Week 1, step 1: SQL basics (SQLBolt lessons 1-6 done, lesson 7 next)
+Week 1, step 1: SQL basics (SQLBolt lessons 1-12 done, lessons 13-18 next)
 
 ## Done
 - Project defined (see Obsidian: 06 - Projects/Friend Plans App)
@@ -20,11 +20,15 @@ Week 1, step 1: SQL basics (SQLBolt lessons 1-6 done, lesson 7 next)
 - `practice/sqlbolt/07_review.sql`: lesson 5 review queries
 - `practice/sqlbolt/08_boxoffice.sql`: rerunnable script for `boxoffice` (foreign key to `movies`, 14 rows)
 - `practice/sqlbolt/09_joins.sql`: lesson 6 (`JOIN ... ON`)
+- `practice/sqlbolt/10_buildings.sql`: rerunnable script for `buildings` (4 rows) and `employees` (13 rows, foreign key to `buildings`)
+- `practice/sqlbolt/11_outer_joins.sql`: lessons 7-8 (`LEFT JOIN`, `IS NULL`)
+- `practice/sqlbolt/12_expressions.sql`: lesson 9 (expressions, `AS`)
+- `practice/sqlbolt/13_aggregates.sql`: lessons 10-11 (aggregates, `GROUP BY`, `HAVING`)
+- `practice/sqlbolt/14_execution_order.sql`: lesson 12 (full query order, sorting by an alias)
 
 ## Next
-- SQLBolt lesson 7 (`LEFT JOIN` / outer joins), then 8-12 (NULLs, expressions, aggregates, `GROUP BY`, execution order)
-- Lessons 13-18 (INSERT, UPDATE, DELETE, CREATE, ALTER, DROP): partly practiced already, go fast
-- Continue SQLBolt lessons on local Postgres
+- SQLBolt lessons 13-18 (INSERT, UPDATE, DELETE, CREATE, ALTER, DROP): only `UPDATE`, `DELETE` and `ALTER` are new, go fast
+- Then week 2: Microsoft Learn ASP.NET Core Web API tutorial
 - Check whether the ContosoPizza tutorial (week 2) is already finished
 
 ## Open problems / questions
@@ -39,3 +43,4 @@ Week 1, step 1: SQL basics (SQLBolt lessons 1-6 done, lesson 7 next)
 - 2026-12-09: Tutor session, SQLBolt lesson 2 parts 1-2. Topics: WHERE filters rows vs SELECT trims columns, logical order (FROM → WHERE → SELECT), comparison operators, AND/OR precedence (always parenthesize mixes), BETWEEN (inclusive) and IN, NULL and three-valued logic, IS NULL / IS NOT NULL, IS DISTINCT FROM, NOT NULL by default (nullable only when NULL has a domain meaning). Started part 3: half-open time ranges.
 - 2026-12-10: Finished lesson 2 tutor part 3 (half-open time ranges, why `BETWEEN` is wrong for timestamps, overlap check for two slots: `a_start < b_end AND b_start < a_end`, a known pattern to look up). Wrote SQLBolt lesson 2 exercises. Learned to run SQL from the terminal: `psql -c`, interactive `psql`, `\i` to run a file, `\d` to describe a table.
 - 2026-12-11: SQLBolt lessons 3-6. Topics: text filters (`=`, `LIKE`, `%`/`_`, `ILIKE`), single vs double quotes, `ORDER BY`/`DESC`/`DISTINCT`/`LIMIT`/`OFFSET` (redid the hardcoded lesson 2 exercise), clause order, why data is split into tables (one-to-many, no duplication, optional data), foreign keys with `REFERENCES` and why they block `DROP TABLE`, `JOIN ... ON`, tie-breaking in `ORDER BY`. Habits: select only needed columns, sanity-check results before saying done. Fixed IntelliSense by reconnecting the editor to the database.
+- 2026-12-12: SQLBolt lessons 7-12. Topics: `LEFT JOIN` vs `INNER JOIN`, the `LEFT JOIN` + `IS NULL` pattern ("find the ones without X", e.g. members without a schedule), only join when you need the other table's columns, create/drop order with foreign keys, expressions and `AS`, integer division, `ROUND`/`TRUNC`, aggregates, `GROUP BY` and its SELECT rule, `WHERE` vs `HAVING`, full execution order. Watch out for: "at least N" means `>=`, not `>`.
