@@ -1,7 +1,7 @@
 # Progress
 
 ## Current
-Week 1, step 1: SQL basics (SQLBolt lessons 1-12 done, lessons 13-18 next)
+Week 1 SQL basics done (all 18 SQLBolt lessons). Next: week 2, ASP.NET Core Web API tutorial
 
 ## Done
 - Project defined (see Obsidian: 06 - Projects/Friend Plans App)
@@ -25,10 +25,11 @@ Week 1, step 1: SQL basics (SQLBolt lessons 1-12 done, lessons 13-18 next)
 - `practice/sqlbolt/12_expressions.sql`: lesson 9 (expressions, `AS`)
 - `practice/sqlbolt/13_aggregates.sql`: lessons 10-11 (aggregates, `GROUP BY`, `HAVING`)
 - `practice/sqlbolt/14_execution_order.sql`: lesson 12 (full query order, sorting by an alias)
+- `practice/sqlbolt/15_modify_data.sql`: lessons 13-15 (`INSERT ... RETURNING`, `UPDATE`, `DELETE`)
+- `practice/sqlbolt/16_alter.sql`: lessons 17-18 (`ALTER TABLE`, add/drop column, `DEFAULT`)
 
 ## Next
-- SQLBolt lessons 13-18 (INSERT, UPDATE, DELETE, CREATE, ALTER, DROP): only `UPDATE`, `DELETE` and `ALTER` are new, go fast
-- Then week 2: Microsoft Learn ASP.NET Core Web API tutorial
+- Week 2: Microsoft Learn "Create a web API with ASP.NET Core" tutorial (with EF Core)
 - Check whether the ContosoPizza tutorial (week 2) is already finished
 
 ## Open problems / questions
@@ -44,3 +45,4 @@ Week 1, step 1: SQL basics (SQLBolt lessons 1-12 done, lessons 13-18 next)
 - 2026-12-10: Finished lesson 2 tutor part 3 (half-open time ranges, why `BETWEEN` is wrong for timestamps, overlap check for two slots: `a_start < b_end AND b_start < a_end`, a known pattern to look up). Wrote SQLBolt lesson 2 exercises. Learned to run SQL from the terminal: `psql -c`, interactive `psql`, `\i` to run a file, `\d` to describe a table.
 - 2026-12-11: SQLBolt lessons 3-6. Topics: text filters (`=`, `LIKE`, `%`/`_`, `ILIKE`), single vs double quotes, `ORDER BY`/`DESC`/`DISTINCT`/`LIMIT`/`OFFSET` (redid the hardcoded lesson 2 exercise), clause order, why data is split into tables (one-to-many, no duplication, optional data), foreign keys with `REFERENCES` and why they block `DROP TABLE`, `JOIN ... ON`, tie-breaking in `ORDER BY`. Habits: select only needed columns, sanity-check results before saying done. Fixed IntelliSense by reconnecting the editor to the database.
 - 2026-12-12: SQLBolt lessons 7-12. Topics: `LEFT JOIN` vs `INNER JOIN`, the `LEFT JOIN` + `IS NULL` pattern ("find the ones without X", e.g. members without a schedule), only join when you need the other table's columns, create/drop order with foreign keys, expressions and `AS`, integer division, `ROUND`/`TRUNC`, aggregates, `GROUP BY` and its SELECT rule, `WHERE` vs `HAVING`, full execution order. Watch out for: "at least N" means `>=`, not `>`.
+- 2026-12-12 (second session): SQLBolt lessons 13-18, course finished. Topics: `INSERT ... RETURNING`, `UPDATE`/`DELETE` and the missing-`WHERE` danger, delete order with foreign keys, transactions (`BEGIN`/`COMMIT`/`ROLLBACK`), `ALTER TABLE` and why a new `NOT NULL` column needs a `DEFAULT`. To remember: when counting with a `LEFT JOIN`, count a column from the right table, not `COUNT(*)`, or empty groups show 1.

@@ -1,0 +1,4 @@
+ALTER TABLE movies ADD COLUMN aspect_ratio DOUBLE PRECISION;
+ALTER TABLE movies ADD COLUMN language TEXT NOT NULL DEFAULT 'English';
+ALTER TABLE movies DROP COLUMN language;
+ALTER TABLE movies DROP COLUMN aspect_ratio;
