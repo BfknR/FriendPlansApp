@@ -6,6 +6,15 @@ info:
 http:
   method: POST
   url: http://localhost:5242/movies
+  body:
+    type: json
+    data: |-
+      {
+        "title": "Dune",
+        "year": 2021,
+        "director": "Pepe",
+        "lengthMinutes": 999
+      }
   auth: inherit
 
 settings:

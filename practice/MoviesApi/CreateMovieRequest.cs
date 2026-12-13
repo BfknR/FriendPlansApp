@@ -1,1 +1,1 @@
-public record CreateMovieRequest(string Title, int Year);
+public record CreateMovieRequest(string Title, int Year, string Director, int LengthMinutes);

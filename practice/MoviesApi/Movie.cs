@@ -1,1 +1,1 @@
-public record Movie(int Id, string Title, int Year);
+public record Movie(int Id, string Title, int Year, string Director, int LengthMinutes);

@@ -1,53 +1,53 @@
+using Microsoft.EntityFrameworkCore;
+
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
+builder.Services.AddDbContext<MoviesDbContext>(options =>
+    options.UseNpgsql(builder.Configuration.GetConnectionString("Movies")).UseSnakeCaseNamingConvention());
 WebApplication app = builder.Build();
 
 app.MapGet("/", () => "Hello World!");
 app.MapGet("/me", () => "Adrián Jaime Pastor");
 
-List<Movie> movies = new List<Movie>
+app.MapGet("/movies", async (MoviesDbContext db) => await db.Movies.ToListAsync());
+app.MapGet("/movies/{id}", async (MoviesDbContext db, int id) =>
 {
-    new Movie(1, "The Matrix", 1999),
-    new Movie(2, "Inception", 2010),
-    new Movie(3, "Interstellar", 2014)
-};
-int nextId = 4;
+    return await db.Movies.FirstOrDefaultAsync(m => m.Id == id) is Movie movie
+        ? Results.Ok(movie)
+        : Results.NotFound();
+});
 
-app.MapGet("/movies", () => movies);
-app.MapGet("/movies/{id}", (int id) =>
-    {
-        return movies.FirstOrDefault(m => m.Id == id) is Movie movie ? Results.Ok(movie) : Results.NotFound();
-    }
-);
-
-app.MapPost("/movies", (CreateMovieRequest request) =>
+app.MapPost("/movies", async (MoviesDbContext db, CreateMovieRequest request) =>
 {
-    Movie movie = new(nextId++, request.Title, request.Year);
-    movies.Add(movie);
+    Movie movie = new(Id: 0, request.Title, request.Year, request.Director, request.LengthMinutes);
+    db.Movies.Add(movie);
+    await db.SaveChangesAsync();
     return Results.Created($"/movies/{movie.Id}", movie);
 });
 
-app.MapDelete("/movies/{id}", (int id) =>
+app.MapDelete("/movies/{id}", async (MoviesDbContext db, int id) =>
 {
-    Movie? movie = movies.FirstOrDefault(m => m.Id == id);
+    Movie? movie = await db.Movies.FirstOrDefaultAsync(m => m.Id == id);
+
     if (movie == null)
     {
         return Results.NotFound();
     }
 
-    movies.Remove(movie);
+    db.Movies.Remove(movie);
+    await db.SaveChangesAsync();
     return Results.NoContent();
 });
 
-app.MapPut("/movies/{id}", (int id, CreateMovieRequest request) =>
+app.MapPut("/movies/{id}", async (MoviesDbContext db, int id, CreateMovieRequest request) =>
 {
-    int index = movies.FindIndex(m => m.Id == id);
-    if (index == -1)
+    if (!await db.Movies.AnyAsync(m => m.Id == id))
     {
         return Results.NotFound();
     }
 
-    Movie updatedMovie = new(id, request.Title, request.Year);
-    movies[index] = updatedMovie;
+    Movie updatedMovie = new(id, request.Title, request.Year, request.Director, request.LengthMinutes);
+    db.Movies.Update(updatedMovie);
+    await db.SaveChangesAsync();
 
     return Results.Ok(updatedMovie);
 });

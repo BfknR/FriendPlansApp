@@ -1,7 +1,7 @@
 # Progress
 
 ## Current
-Week 2, step 2: Movies API practice project (in-memory CRUD done, next: EF Core + Postgres)
+Week 2 done (Movies API with EF Core + Postgres). Next: week 3, availability algorithm in plain C# + xUnit
 
 ## Done
 - Project defined (see Obsidian: 06 - Projects/Friend Plans App)
@@ -28,13 +28,15 @@ Week 2, step 2: Movies API practice project (in-memory CRUD done, next: EF Core 
 - `practice/sqlbolt/15_modify_data.sql`: lessons 13-15 (`INSERT ... RETURNING`, `UPDATE`, `DELETE`)
 - `practice/sqlbolt/16_alter.sql`: lessons 17-18 (`ALTER TABLE`, add/drop column, `DEFAULT`)
 
-- `practice/MoviesApi`: Minimal API on .NET 10, written by me. CRUD for movies over an in-memory list
-  (`GET`, `GET /{id}`, `POST`, `PUT`, `DELETE`), with a Bruno collection in `practice/MoviesApi/MoviesApi`
+- `practice/MoviesApi`: Minimal API on .NET 10, written by me. CRUD for movies (`GET`, `GET /{id}`, `POST`, `PUT`, `DELETE`)
+  with EF Core over the `sqlbolt` database, and a Bruno collection in `practice/MoviesApi/MoviesApi`
 
 ## Next
-- Movies API step 3: swap the in-memory list for EF Core + the `sqlbolt` database
+- Week 3: availability algorithm in `src/Domain` (plain C#, no server) with xUnit tests in `tests/Domain.Tests`
 
 ## Open problems / questions
+- Movies API, optional: validate requests (a missing `lengthMinutes` is saved as 0) and return `409` instead of `500`
+  when deleting a movie that has box office data
 - Delete the local branch `backup/before-trailer-rewrite` (left over from the commit rewrite)
 - Write a README note on how AI is used in this project (in my own words)
 - `01_movies.sql` can no longer be rerun on its own: `boxoffice` references `movies`, so drop `boxoffice` first (drop in reverse dependency order)
@@ -49,3 +51,4 @@ Week 2, step 2: Movies API practice project (in-memory CRUD done, next: EF Core 
 - 2026-12-12: SQLBolt lessons 7-12. Topics: `LEFT JOIN` vs `INNER JOIN`, the `LEFT JOIN` + `IS NULL` pattern ("find the ones without X", e.g. members without a schedule), only join when you need the other table's columns, create/drop order with foreign keys, expressions and `AS`, integer division, `ROUND`/`TRUNC`, aggregates, `GROUP BY` and its SELECT rule, `WHERE` vs `HAVING`, full execution order. Watch out for: "at least N" means `>=`, not `>`.
 - 2026-12-12 (second session): SQLBolt lessons 13-18, course finished. Topics: `INSERT ... RETURNING`, `UPDATE`/`DELETE` and the missing-`WHERE` danger, delete order with foreign keys, transactions (`BEGIN`/`COMMIT`/`ROLLBACK`), `ALTER TABLE` and why a new `NOT NULL` column needs a `DEFAULT`. To remember: when counting with a `LEFT JOIN`, count a column from the right table, not `COUNT(*)`, or empty groups show 1.
 - 2026-12-12 (third session): Started week 2. Decided to build a Movies API by hand instead of redoing ContosoPizza (already read it; it uses controllers, my app will use Minimal APIs). Topics: endpoints and lambdas, JSON and camelCase, records, route parameters, 404 vs 500, ids vs list positions, request body, separate request record so the server picks the id, `201 Created` + `Location`, `204`, nullable types (`Movie?`), `FindIndex` vs `IndexOf`, `dotnet watch --no-hot-reload`, Bruno collections.
+- 2026-12-13: Movies API step 3, moved from the in-memory list to EF Core + Postgres. Topics: NuGet packages and matching the major version to .NET (10 with 10), `DbContext`/`DbSet`, connection strings (never commit one with a password), dependency injection, `async`/`await`, snake_case naming convention, reading the SQL EF Core logs, filtering in the database, `Add`/`Update`/`Remove` + `SaveChangesAsync`, `AnyAsync`, foreign key errors on delete, `409 Conflict`. Bug to remember: `PUT` returned `200` without saving because `SaveChangesAsync` was missing.
