@@ -25,7 +25,7 @@ public class AvailabilityCalculatorTests
 
         List<TimeWindow> windows = AvailabilityCalculator.FindWindows(counts, minFree: 2);
 
-        Assert.Equal([new TimeWindow(19, 21)], windows);
+        Assert.Equal([new TimeWindow(Start: 19, End: 21, People: 2)], windows);
     }
 
     [Fact]
@@ -37,6 +37,24 @@ public class AvailabilityCalculatorTests
 
         List<TimeWindow> windows = AvailabilityCalculator.FindWindows(counts, minFree: 2);
 
-        Assert.Equal([new TimeWindow(22, 24)], windows);
+        Assert.Equal([new TimeWindow(Start: 22, End: 24, People: 2)], windows);
+    }
+
+    [Fact]
+    public void FindWindows_throws_when_minFree_is_below_1()
+    {
+        Assert.Throws<ArgumentException>(() => AvailabilityCalculator.FindWindows(new int[24], minFree: 0));
+    }
+
+    [Fact]
+    public void FindWindows_uses_the_lowest_count()
+    {
+        int[] counts = new int[24];
+        counts[19] = 3;
+        counts[20] = 2;
+
+        List<TimeWindow> windows = AvailabilityCalculator.FindWindows(counts, minFree: 2);
+
+        Assert.Equal([new TimeWindow(Start: 19, End: 21, People: 2)], windows);
     }
 }
