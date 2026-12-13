@@ -1,7 +1,7 @@
 # Progress
 
 ## Current
-Week 3 in progress: availability algorithm in plain C# + xUnit. Works for one day; ranking and the full week are left
+Week 3 in progress: availability algorithm in plain C# + xUnit. Works for the whole week, ranked; exceptions for specific dates are left
 
 ## Done
 - Project defined (see Obsidian: 06 - Projects/Friend Plans App)
@@ -32,18 +32,19 @@ Week 3 in progress: availability algorithm in plain C# + xUnit. Works for one da
   with EF Core over the `sqlbolt` database, and a Bruno collection in `practice/MoviesApi/MoviesApi`
 - `FriendPlans.slnx` with `src/Domain` (class library) and `tests/Domain.Tests` (xUnit)
 - `DayAvailability`: one day as an `int` mask (bit 0 = 00:00-01:00, 1 = free), with `IsFree` and `FromHours`
-- `AvailabilityCalculator`: `CountFree` (friends free at each hour) and `FindWindows` (joins hours with at least `minFree` people)
+- `AvailabilityCalculator`: `CountFree` (friends free at each hour) and `FindWindows` (joins hours with at least `minFree` people),
+  `RankWindows` (most people, then longest) and `FindBestWindows` (all of it, for a whole week)
+- `TimeWindow`: a result, with date, start, end and people (the lowest count in the window)
+- `WeeklySchedule`: a friend's usual week, one `DayAvailability` per day of the week. `ForDate` gives the hours for a date;
+  days not filled in count as busy
 
 ## Next
-- Finish adding `People` to `TimeWindow` (the lowest count in the window). The property is there, but the project
-  doesn't compile until the three tests that create a `TimeWindow` and `FindWindows` are updated
-- Rank the windows: most people first, then the longest
-- Go from one day to the whole week
-- Exceptions for specific dates (overrides)
+- Exceptions for specific dates (overrides), inside `WeeklySchedule.ForDate`: "free on Fridays, but not this one"
 
 ## Open problems / questions
 - `People` only says how many, not who: the 2 people free at 19 may not be the same 2 as at 21
-- An overnight range (22 to 2) has to be split into two days by whoever calls `FromHours`, which rejects it
+- An overnight range (22 to 2) has to be split into two days by whoever calls `FromHours`, which rejects it.
+  A plan that crosses midnight also comes out as two windows, one per day
 - Movies API, optional: validate requests (a missing `lengthMinutes` is saved as 0) and return `409` instead of `500`
   when deleting a movie that has box office data
 - Delete the local branch `backup/before-trailer-rewrite` (left over from the commit rewrite)
@@ -62,3 +63,4 @@ Week 3 in progress: availability algorithm in plain C# + xUnit. Works for one da
 - 2026-12-12 (third session): Started week 2. Decided to build a Movies API by hand instead of redoing ContosoPizza (already read it; it uses controllers, my app will use Minimal APIs). Topics: endpoints and lambdas, JSON and camelCase, records, route parameters, 404 vs 500, ids vs list positions, request body, separate request record so the server picks the id, `201 Created` + `Location`, `204`, nullable types (`Movie?`), `FindIndex` vs `IndexOf`, `dotnet watch --no-hot-reload`, Bruno collections.
 - 2026-12-13: Movies API step 3, moved from the in-memory list to EF Core + Postgres. Topics: NuGet packages and matching the major version to .NET (10 with 10), `DbContext`/`DbSet`, connection strings (never commit one with a password), dependency injection, `async`/`await`, snake_case naming convention, reading the SQL EF Core logs, filtering in the database, `Add`/`Update`/`Remove` + `SaveChangesAsync`, `AnyAsync`, foreign key errors on delete, `409 Conflict`. Bug to remember: `PUT` returned `200` without saving because `SaveChangesAsync` was missing.
 - 2026-12-13 (second session): Started week 3, availability algorithm for one day. Topics: solution files and class libraries, xUnit (`[Fact]`, `[Theory]` + `[InlineData]`, `Assert.Throws`), test-first loop, when a test is worth writing, refactoring with tests, bitmasks (`<<`, `|`, `&`) and why store a day as one `int`, rejecting invalid input instead of failing silently, records compare by value. Bugs to remember: `x = x++` leaves `x` unchanged; a window still open when the loop ends has to be closed after it.
+- 2026-12-13 (third session): Availability algorithm for the whole week. Topics: a window's people is its lowest count, LINQ sorting (`OrderByDescending`, `ThenByDescending`, like `ORDER BY a DESC, b DESC`), `DateOnly` vs `DayOfWeek`, `AddDays`, dictionaries and `ContainsKey`, `AddRange`, adding a field and letting compiler errors and tests guide the change, building the week by reusing the one-day methods. To remember: call the method that already does the job (`ForDate`) instead of repeating its logic; test data where the first value is already the lowest hides bugs.

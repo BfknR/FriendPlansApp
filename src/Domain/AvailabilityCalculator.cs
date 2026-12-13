@@ -18,12 +18,33 @@ public static class AvailabilityCalculator
         return counts;
     }
 
-    public static List<TimeWindow> FindWindows(int[] counts, int minFree)
+    public static List<TimeWindow> FindBestWindows(List<WeeklySchedule> schedules, DateOnly weekStart, int minFree)
+    {
+        List<TimeWindow> windows = [];
+
+        for (int i = 0; i < 7; i++)
+        {
+            DateOnly date = weekStart.AddDays(i);
+
+            List<DayAvailability> availabilities = new List<DayAvailability>();
+
+            foreach (WeeklySchedule schedule in schedules)
+                availabilities.Add(schedule.ForDate(date));
+
+            int[] counts = CountFree(availabilities);
+
+            windows.AddRange(FindWindows(date, counts, minFree));
+        }
+
+        return RankWindows(windows);
+    }
+
+    public static List<TimeWindow> FindWindows(DateOnly date, int[] counts, int minFree)
     {
         if (minFree < 1)
             throw new ArgumentException("Minimum amount of people can't be lower than 1.");
 
-        List<TimeWindow> resultWindows = new List<TimeWindow>();
+        List<TimeWindow> resultWindows = [];
         int? openedAt = null;
         int people = 0;
 
@@ -36,15 +57,20 @@ public static class AvailabilityCalculator
             }
             else if (counts[i] < minFree && openedAt != null)
             {
-                resultWindows.Add(new TimeWindow(openedAt.Value, i, people));
+                resultWindows.Add(new TimeWindow(Date: date, Start: openedAt.Value, End: i, People: people));
                 openedAt = null;
             }
             else people = Math.Min(people, counts[i]);
         }
 
         if (openedAt != null)
-            resultWindows.Add(new TimeWindow(openedAt.Value, 24, people));
+            resultWindows.Add(new TimeWindow(Date: date, Start: openedAt.Value, End: 24, People: people));
 
         return resultWindows;
+    }
+
+    public static List<TimeWindow> RankWindows(List<TimeWindow> windows)
+    {
+        return windows.OrderByDescending(window => window.People).ThenByDescending(window => window.Length).ToList();
     }
 }
