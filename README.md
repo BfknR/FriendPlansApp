@@ -72,3 +72,7 @@ dotnet test
 | [`practice/sqlbolt`](practice/sqlbolt) | SQL exercises from [SQLBolt](https://sqlbolt.com), done in PostgreSQL |
 | [`practice/MoviesApi`](practice/MoviesApi) | Practice CRUD API with Minimal APIs, EF Core and PostgreSQL |
 | [`PROGRESS.md`](PROGRESS.md) | Learning log: what's done, what's next and open problems |
+
+## License
+
+[MIT](LICENSE)
