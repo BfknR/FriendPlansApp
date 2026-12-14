@@ -11,4 +11,10 @@ public record WeeklyScheduleRow(
     int Friday,
     int Saturday,
     int Sunday
-);
+)
+{
+    public static WeeklyScheduleRow Empty(int userId)
+    {
+        return new(userId, 0, 0, 0, 0, 0, 0, 0);
+    }
+};

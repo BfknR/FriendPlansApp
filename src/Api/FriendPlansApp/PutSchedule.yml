@@ -1,0 +1,28 @@
+info:
+  name: PutSchedule
+  type: http
+  seq: 2
+
+http:
+  method: PUT
+  url: http://localhost:5153/me/schedule
+  body:
+    type: json
+    data: |-
+      {
+        "monday" : 0,
+        "tuesday" : 0,
+        "wednesday" : 0,
+        "thursday" : 0,
+        "friday" : 3670016,
+        "saturday" : 0,
+        "sunday" : 0
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

@@ -34,4 +34,14 @@ public class DayAvailabilityTests
     {
         Assert.Throws<ArgumentException>(() => DayAvailability.FromHours(start, end));
     }
+
+    [Theory]
+    [InlineData(0, true)]
+    [InlineData((1 << 24) - 1, true)]
+    [InlineData(1 << 24, false)]
+    [InlineData(-1, false)]
+    public void IsValidMask_accepts_only_the_24_hours(int mask, bool expected)
+    {
+        Assert.Equal(expected, DayAvailability.IsValidMask(mask));
+    }
 }

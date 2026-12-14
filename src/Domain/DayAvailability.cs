@@ -16,4 +16,8 @@ public record DayAvailability(
             mask |= (1 << i);
         return new(Mask: mask);
     }
+    public static bool IsValidMask(int mask)
+    {
+        return mask < 1 << 24 && mask >= 0;
+    }
 }
