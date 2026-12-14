@@ -1,7 +1,7 @@
 # Progress
 
 ## Current
-Week 3 done (availability algorithm in plain C#, 18 xUnit tests). Next: weeks 4-5, the app's own API with EF Core + Postgres
+Weeks 4-5 in progress: the app's own API with EF Core + Postgres. `GET` and `PUT /me/schedule` work; next: exceptions
 
 ## Done
 - Project defined (see Obsidian: 06 - Projects/Friend Plans App)
@@ -40,9 +40,18 @@ Week 3 done (availability algorithm in plain C#, 18 xUnit tests). Next: weeks 4-
 - Repo polished for being public: new README (written by Claude), MIT license, GitHub description and topics.
   Checked the git history for secrets: none found
 
+- `src/Infrastructure`: `FriendPlansDbContext` with `users` and `weekly_schedules` (one row per user, one mask column per day,
+  `user_id` is both primary and foreign key), and the first migration. Local database: `friend_plans`
+- `src/Api`: `GET /me/schedule` (an empty week if nothing is saved) and `PUT /me/schedule` (creates or replaces it, `400` for
+  invalid masks), with a fixed user 1. Bruno collection in `src/Api/FriendPlansApp`
+- `DayAvailability.IsValidMask`: only bits 0 to 23 are allowed
+
 ## Next
-- Weeks 4-5: `src/Api` (ASP.NET Core) + EF Core + Postgres: schedules, exceptions, groups and the availability endpoint,
-  with a fake user id. Done when all endpoints work in Bruno
+- Exceptions table: `user_id`, `date`, `mask`, one row per exception. First decide its primary key (what can never repeat?),
+  then the class, `DbContext`, migration and `PUT` / `DELETE /me/overrides/{date}`
+- Groups and members
+- Availability endpoint for a group, using `FindBestWindows` (needs to turn a `WeeklyScheduleRow` into a Domain `WeeklySchedule`)
+- Weeks 4-5 are done when all endpoints work in Bruno
 
 ## Open problems / questions
 - `People` only says how many, not who: the 2 people free at 19 may not be the same 2 as at 21
@@ -68,3 +77,4 @@ Week 3 done (availability algorithm in plain C#, 18 xUnit tests). Next: weeks 4-
 - 2026-12-13 (second session): Started week 3, availability algorithm for one day. Topics: solution files and class libraries, xUnit (`[Fact]`, `[Theory]` + `[InlineData]`, `Assert.Throws`), test-first loop, when a test is worth writing, refactoring with tests, bitmasks (`<<`, `|`, `&`) and why store a day as one `int`, rejecting invalid input instead of failing silently, records compare by value. Bugs to remember: `x = x++` leaves `x` unchanged; a window still open when the loop ends has to be closed after it.
 - 2026-12-13 (third session): Availability algorithm for the whole week. Topics: a window's people is its lowest count, LINQ sorting (`OrderByDescending`, `ThenByDescending`, like `ORDER BY a DESC, b DESC`), `DateOnly` vs `DayOfWeek`, `AddDays`, dictionaries and `ContainsKey`, `AddRange`, adding a field and letting compiler errors and tests guide the change, building the week by reusing the one-day methods. To remember: call the method that already does the job (`ForDate`) instead of repeating its logic; test data where the first value is already the lowest hides bugs. Also added exceptions for specific dates: optional record properties with `{ get; init; }`, and `FindBestWindows` got them without changes because it uses `ForDate`.
 - 2026-12-14: Polished the public repo: README, MIT license, GitHub description and topics. No backend code. Topics: what the MIT license allows, and that without a license people have no general permission to reuse the code.
+- 2026-12-14: Started weeks 4-5. Created `Api` and `Infrastructure`, and finished `/me/schedule`. Topics: what "depends on" means and why `Domain` depends on nothing, table design (one row per week vs one per day), one column as primary and foreign key, `OnModelCreating`, migrations (`add` writes the file, `database update` runs it, `remove` only before running it), `ON DELETE CASCADE`, `??`, static factory methods, separate request record so nobody can send a `userId`, `Add` vs `Update`, validating with `400`, `All`. To remember: run with `dotnet watch --no-hot-reload --project src/Api`; the first `database update` prints a connection error because the database doesn't exist yet.
