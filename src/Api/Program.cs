@@ -65,4 +65,13 @@ app.MapDelete("/me/exceptions/{date}", async (DateOnly date, FriendPlansDbContex
     return Results.NoContent();
 });
 
+app.MapGet("/me/exceptions", async (FriendPlansDbContext db) =>
+{
+    return Results.Ok(
+        await db.ScheduleExceptions
+            .Where(e => e.UserId == currentUserId && e.Date >= DateOnly.FromDateTime(DateTime.Today))
+            .OrderBy(e => e.Date)
+            .ToListAsync());
+});
+
 app.Run();

@@ -1,7 +1,7 @@
 # Progress
 
 ## Current
-Weeks 4-5 in progress: the app's own API with EF Core + Postgres. `GET` and `PUT /me/schedule` work; next: exceptions
+Weeks 4-5 in progress: the app's own API with EF Core + Postgres. My schedule and exceptions work; next: groups
 
 ## Done
 - Project defined (see Obsidian: 06 - Projects/Friend Plans App)
@@ -44,16 +44,19 @@ Weeks 4-5 in progress: the app's own API with EF Core + Postgres. `GET` and `PUT
   `user_id` is both primary and foreign key), and the first migration. Local database: `friend_plans`
 - `src/Api`: `GET /me/schedule` (an empty week if nothing is saved) and `PUT /me/schedule` (creates or replaces it, `400` for
   invalid masks), with a fixed user 1. Bruno collection in `src/Api/FriendPlansApp`
+- `schedule_exceptions` table (primary key `user_id` + `date`) and `PUT`, `DELETE` and `GET /me/exceptions`
+  (`GET` lists today's and future ones, ordered by date; `DELETE` returns `204` even if there was nothing to delete)
 - `DayAvailability.IsValidMask`: only bits 0 to 23 are allowed
 
 ## Next
-- Exceptions table: `user_id`, `date`, `mask`, one row per exception. First decide its primary key (what can never repeat?),
-  then the class, `DbContext`, migration and `PUT` / `DELETE /me/overrides/{date}`
-- Groups and members
+- Groups: `groups` (`id`, `name`) and the join table `memberships` (primary key `group_id` + `user_id`, two foreign keys).
+  Next step: `Group.cs`, `Membership.cs`, the `DbContext` block, then the `AddGroups` migration
+- Group endpoints: create, list mine, see one, add a member (only members can see a group)
 - Availability endpoint for a group, using `FindBestWindows` (needs to turn a `WeeklyScheduleRow` into a Domain `WeeklySchedule`)
 - Weeks 4-5 are done when all endpoints work in Bruno
 
 ## Open problems / questions
+- "Today" in `GET /me/exceptions` is the server's date; it should use the group's timezone once deployed
 - `People` only says how many, not who: the 2 people free at 19 may not be the same 2 as at 21
 - An overnight range (22 to 2) has to be split into two days by whoever calls `FromHours`, which rejects it.
   A plan that crosses midnight also comes out as two windows, one per day
@@ -78,3 +81,4 @@ Weeks 4-5 in progress: the app's own API with EF Core + Postgres. `GET` and `PUT
 - 2026-12-13 (third session): Availability algorithm for the whole week. Topics: a window's people is its lowest count, LINQ sorting (`OrderByDescending`, `ThenByDescending`, like `ORDER BY a DESC, b DESC`), `DateOnly` vs `DayOfWeek`, `AddDays`, dictionaries and `ContainsKey`, `AddRange`, adding a field and letting compiler errors and tests guide the change, building the week by reusing the one-day methods. To remember: call the method that already does the job (`ForDate`) instead of repeating its logic; test data where the first value is already the lowest hides bugs. Also added exceptions for specific dates: optional record properties with `{ get; init; }`, and `FindBestWindows` got them without changes because it uses `ForDate`.
 - 2026-12-14: Polished the public repo: README, MIT license, GitHub description and topics. No backend code. Topics: what the MIT license allows, and that without a license people have no general permission to reuse the code.
 - 2026-12-14: Started weeks 4-5. Created `Api` and `Infrastructure`, and finished `/me/schedule`. Topics: what "depends on" means and why `Domain` depends on nothing, table design (one row per week vs one per day), one column as primary and foreign key, `OnModelCreating`, migrations (`add` writes the file, `database update` runs it, `remove` only before running it), `ON DELETE CASCADE`, `??`, static factory methods, separate request record so nobody can send a `userId`, `Add` vs `Update`, validating with `400`, `All`. To remember: run with `dotnet watch --no-hot-reload --project src/Api`; the first `database update` prints a connection error because the database doesn't exist yet.
+- 2026-12-15: Schedule exceptions. Topics: primary keys made of two columns, `WithMany` vs `WithOne` (and `HasForeignKey` without the type), EF Core compares with the model snapshot, not the database, idempotent `PUT` and `DELETE`, `await` instead of `.Result`, `Where`/`OrderBy`/`ToListAsync` run as SQL, join tables for many-to-many. To remember: a `200`/`204` only means nothing crashed; `SaveChangesAsync` was missing again, found by checking the table with `psql`.
