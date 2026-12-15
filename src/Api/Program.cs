@@ -35,4 +35,34 @@ app.MapPut("/me/schedule", async (FriendPlansDbContext db, SaveScheduleRequest r
     return Results.Ok(updatedSchedule);
 });
 
+app.MapPut("/me/exceptions/{date}", async (DateOnly date, FriendPlansDbContext db, SaveExceptionRequest request) =>
+{
+    if (!request.IsValid())
+        return Results.BadRequest("The mask is not valid.");
+
+    ScheduleExceptionRow updatedException = new(currentUserId, date, request.Mask);
+
+    if (!await db.ScheduleExceptions.AnyAsync(s => s.UserId == currentUserId && s.Date == date))
+        db.ScheduleExceptions.Add(updatedException);
+    else
+        db.ScheduleExceptions.Update(updatedException);
+
+    await db.SaveChangesAsync();
+
+    return Results.Ok(updatedException);
+});
+
+app.MapDelete("/me/exceptions/{date}", async (DateOnly date, FriendPlansDbContext db) =>
+{
+    ScheduleExceptionRow? scheduleException = await db.ScheduleExceptions.FirstOrDefaultAsync(s => s.UserId == currentUserId && s.Date == date);
+
+    if (scheduleException != null)
+    {
+        db.ScheduleExceptions.Remove(scheduleException);
+        await db.SaveChangesAsync();
+    }
+
+    return Results.NoContent();
+});
+
 app.Run();
