@@ -1,7 +1,7 @@
 # Progress
 
 ## Current
-Weeks 4-5 in progress: the app's own API with EF Core + Postgres. My schedule and exceptions work; next: groups
+Weeks 4-5 done (the app's own API with EF Core + Postgres, every endpoint works in Bruno). Next: week 6, JWT auth + Google sign-in, and invites
 
 ## Done
 - Project defined (see Obsidian: 06 - Projects/Friend Plans App)
@@ -46,14 +46,17 @@ Weeks 4-5 in progress: the app's own API with EF Core + Postgres. My schedule an
   invalid masks), with a fixed user 1. Bruno collection in `src/Api/FriendPlansApp`
 - `schedule_exceptions` table (primary key `user_id` + `date`) and `PUT`, `DELETE` and `GET /me/exceptions`
   (`GET` lists today's and future ones, ordered by date; `DELETE` returns `204` even if there was nothing to delete)
+- `groups` and `memberships` (join table, primary key `group_id` + `user_id`). `POST /groups` (creator becomes a member,
+  in a transaction), `GET /groups` (mine, by name), `GET /groups/{id}` (with members), `POST /groups/{id}/members`
+  (`404` if I'm not in the group or the user doesn't exist, `409` if already a member). Groups I'm not in always give `404`
+- `GET /groups/{id}/availability?weekStart=...&minFree=...`: loads members, weeks and that week's exceptions in 4 queries,
+  turns them into Domain `WeeklySchedule`s with `WeeklyScheduleRow.ToDomain` and returns `FindBestWindows`
 - `DayAvailability.IsValidMask`: only bits 0 to 23 are allowed
 
 ## Next
-- Groups: `groups` (`id`, `name`) and the join table `memberships` (primary key `group_id` + `user_id`, two foreign keys).
-  Next step: `Group.cs`, `Membership.cs`, the `DbContext` block, then the `AddGroups` migration
-- Group endpoints: create, list mine, see one, add a member (only members can see a group)
-- Availability endpoint for a group, using `FindBestWindows` (needs to turn a `WeeklyScheduleRow` into a Domain `WeeklySchedule`)
-- Weeks 4-5 are done when all endpoints work in Bruno
+- Week 6: real users. JWT auth with Google sign-in replaces the fixed user 1 (`currentUserId`)
+- Week 6: invite links (`POST /groups/{id}/invites`, `POST /invites/{token}/accept`) replace `POST /groups/{id}/members`,
+  and `DELETE /groups/{id}/members/me` to leave a group
 
 ## Open problems / questions
 - "Today" in `GET /me/exceptions` is the server's date; it should use the group's timezone once deployed
@@ -82,3 +85,4 @@ Weeks 4-5 in progress: the app's own API with EF Core + Postgres. My schedule an
 - 2026-12-14: Polished the public repo: README, MIT license, GitHub description and topics. No backend code. Topics: what the MIT license allows, and that without a license people have no general permission to reuse the code.
 - 2026-12-14: Started weeks 4-5. Created `Api` and `Infrastructure`, and finished `/me/schedule`. Topics: what "depends on" means and why `Domain` depends on nothing, table design (one row per week vs one per day), one column as primary and foreign key, `OnModelCreating`, migrations (`add` writes the file, `database update` runs it, `remove` only before running it), `ON DELETE CASCADE`, `??`, static factory methods, separate request record so nobody can send a `userId`, `Add` vs `Update`, validating with `400`, `All`. To remember: run with `dotnet watch --no-hot-reload --project src/Api`; the first `database update` prints a connection error because the database doesn't exist yet.
 - 2026-12-15: Schedule exceptions. Topics: primary keys made of two columns, `WithMany` vs `WithOne` (and `HasForeignKey` without the type), EF Core compares with the model snapshot, not the database, idempotent `PUT` and `DELETE`, `await` instead of `.Result`, `Where`/`OrderBy`/`ToListAsync` run as SQL, join tables for many-to-many. To remember: a `200`/`204` only means nothing crashed; `SaveChangesAsync` was missing again, found by checking the table with `psql`.
+- 2026-12-16: Groups and the availability endpoint, weeks 4-5 done. Topics: join tables vs lists in a column (one value per cell), foreign key lines read as "`X` must be a real `Y`", getting a new id after `SaveChangesAsync`, transactions in C# (`BeginTransactionAsync`, `CommitAsync`, undo if not committed), `Where` + `Any` for "rows that have a link to me", `404` instead of `403` so strangers can't tell which groups exist (also: same message for both cases), `409 Conflict`, where parameters come from (route, query string, body), `Select`, `Contains` (SQL `IN`), `ToDictionary`, N+1 queries. To remember: a missing `return` gives an empty `200`; test data needs a second user to catch filters that are too loose.

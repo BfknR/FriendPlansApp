@@ -1,6 +1,7 @@
 using Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using Api;
+using Domain;
 
 const int currentUserId = 1;
 
@@ -134,6 +135,38 @@ app.MapPost("/groups/{groupId}/members", async (FriendPlansDbContext db, int gro
     await db.SaveChangesAsync();
 
     return Results.Created($"/groups/{groupId}/members/{request.UserId}", membership);
+});
+
+app.MapGet("/groups/{groupId}/availability", async (FriendPlansDbContext db, int groupId, DateOnly weekStart, int minFree) =>
+{
+    if (!await db.Memberships.AnyAsync(m => m.UserId == currentUserId && m.GroupId == groupId))
+        return Results.NotFound("Group not found.");
+
+    if (minFree < 1)
+        return Results.BadRequest("Parameter minFree can't be lower than 1.");
+
+    List<int> memberIds = await db.Memberships.Where(m => m.GroupId == groupId).Select(m => m.UserId).ToListAsync();
+
+    List<WeeklyScheduleRow> weeklySchedules = await db.WeeklySchedules.Where(s => memberIds.Contains(s.UserId)).ToListAsync();
+
+    List<ScheduleExceptionRow> exceptionRows = await db.ScheduleExceptions
+        .Where(e => memberIds
+        .Contains(e.UserId) && e.Date >= weekStart && e.Date < weekStart.AddDays(7))
+        .ToListAsync();
+
+    List<WeeklySchedule> membersSchedules = [];
+
+    foreach (int id in memberIds)
+    {
+        WeeklyScheduleRow scheduleRow = weeklySchedules.FirstOrDefault(s => s.UserId == id) ?? WeeklyScheduleRow.Empty(id);
+        membersSchedules.Add(scheduleRow.ToDomain([.. exceptionRows.Where(e => e.UserId == id)]));
+    }
+    return Results.Ok(
+        AvailabilityCalculator.FindBestWindows(
+            schedules: membersSchedules,
+            weekStart: weekStart,
+            minFree: minFree
+        ));
 });
 
 app.Run();
