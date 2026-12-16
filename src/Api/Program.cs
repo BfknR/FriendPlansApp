@@ -101,4 +101,39 @@ app.MapGet("/groups", async (FriendPlansDbContext db) =>
     return Results.Ok(groups);
 });
 
+app.MapGet("/groups/{id}", async (FriendPlansDbContext db, int id) =>
+{
+    if (!await db.Memberships.AnyAsync(m => m.GroupId == id && m.UserId == currentUserId))
+        return Results.NotFound("There's no group you belong to.");
+
+    Group? group = await db.Groups.FirstOrDefaultAsync(g => g.Id == id);
+
+    if (group is null)
+        return Results.NotFound("Group couldn't be found.");
+
+    List<User> members = await db.Users.Where(u => db.Memberships.Any(m => m.GroupId == group.Id && m.UserId == u.Id)).ToListAsync();
+
+    GroupDetailsResponse groupDetails = new(group.Id, group.Name, members);
+
+    return Results.Ok(groupDetails);
+});
+
+app.MapPost("/groups/{groupId}/members", async (FriendPlansDbContext db, int groupId, AddMemberRequest request) =>
+{
+    if (!await db.Memberships.AnyAsync(m => m.UserId == currentUserId && m.GroupId == groupId))
+        return Results.NotFound("You are not on the group.");
+
+    if (!await db.Users.AnyAsync(u => u.Id == request.UserId))
+        return Results.NotFound("User doesn't exist.");
+
+    if (await db.Memberships.AnyAsync(m => m.UserId == request.UserId && m.GroupId == groupId))
+        return Results.Conflict($"User {request.UserId} is already on group {groupId}.");
+
+    Membership membership = new(groupId, request.UserId);
+    db.Memberships.Add(membership);
+    await db.SaveChangesAsync();
+
+    return Results.Created($"/groups/{groupId}/members/{request.UserId}", membership);
+});
+
 app.Run();
