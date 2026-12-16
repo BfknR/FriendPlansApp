@@ -8,6 +8,8 @@ public class FriendPlansDbContext(DbContextOptions<FriendPlansDbContext> options
     public DbSet<User> Users => Set<User>();
     public DbSet<WeeklyScheduleRow> WeeklySchedules => Set<WeeklyScheduleRow>();
     public DbSet<ScheduleExceptionRow> ScheduleExceptions => Set<ScheduleExceptionRow>();
+    public DbSet<Group> Groups => Set<Group>();
+    public DbSet<Membership> Memberships => Set<Membership>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -22,6 +24,14 @@ public class FriendPlansDbContext(DbContextOptions<FriendPlansDbContext> options
             ScheduleException.HasKey(s => new { s.UserId, s.Date });
             ScheduleException.HasOne<User>().WithMany()
                 .HasForeignKey(s => s.UserId);
+        });
+        modelBuilder.Entity<Membership>(Membership =>
+        {
+            Membership.HasKey(m => new { m.UserId, m.GroupId });
+            Membership.HasOne<User>().WithMany()
+                .HasForeignKey(m => m.UserId);
+            Membership.HasOne<Group>().WithMany()
+                .HasForeignKey(m => m.GroupId);
         });
     }
 }

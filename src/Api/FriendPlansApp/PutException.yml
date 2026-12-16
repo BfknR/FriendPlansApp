@@ -5,12 +5,12 @@ info:
 
 http:
   method: PUT
-  url: http://localhost:5153/me/exceptions/2026-12-17
+  url: http://localhost:5153/me/exceptions/2026-12-11
   body:
     type: json
     data: |-
       {
-        "mask" : 100
+        "mask" : 1000
       }
   auth: inherit
 

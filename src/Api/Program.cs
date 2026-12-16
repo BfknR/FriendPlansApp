@@ -74,4 +74,31 @@ app.MapGet("/me/exceptions", async (FriendPlansDbContext db) =>
             .ToListAsync());
 });
 
+app.MapPost("/groups", async (FriendPlansDbContext db, CreateGroupRequest request) =>
+{
+    await using var transaction = await db.Database.BeginTransactionAsync();
+
+    Group group = new(Id: 0, Name: request.Name);
+    db.Groups.Add(group);
+    await db.SaveChangesAsync();
+
+    Membership membership = new(GroupId: group.Id, UserId: currentUserId);
+    db.Memberships.Add(membership);
+    await db.SaveChangesAsync();
+
+    await transaction.CommitAsync();
+
+    return Results.Created($"/groups/{group.Id}", group);
+});
+
+app.MapGet("/groups", async (FriendPlansDbContext db) =>
+{
+    List<Group> groups = await db.Groups.Where(g => db.Memberships
+        .Any(m => m.GroupId == g.Id && m.UserId == currentUserId))
+        .OrderBy(g => g.Name)
+        .ToListAsync();
+
+    return Results.Ok(groups);
+});
+
 app.Run();
