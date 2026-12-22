@@ -1,7 +1,7 @@
 # Progress
 
 ## Current
-Weeks 4-5 done (the app's own API with EF Core + Postgres, every endpoint works in Bruno). Next: week 6, JWT auth + Google sign-in, and invites
+Week 6 started: auth tutor session, parts 1-4 explained. Next: answer the part 4 quiz, then part 5 (ASP.NET Core auth middleware, `RequireAuthorization()`, claims, `currentUserId` from the token), then build it in hints mode
 
 ## Done
 - Project defined (see Obsidian: 06 - Projects/Friend Plans App)
@@ -54,6 +54,7 @@ Weeks 4-5 done (the app's own API with EF Core + Postgres, every endpoint works 
 - `DayAvailability.IsValidMask`: only bits 0 to 23 are allowed
 
 ## Next
+- Auth tutor: part 4 quiz (unchecked `aud` with another app's Google token, identifying users by email instead of Google `sub`, why other endpoints only see our own JWT), then part 5
 - Week 6: real users. JWT auth with Google sign-in replaces the fixed user 1 (`currentUserId`)
 - Week 6: invite links (`POST /groups/{id}/invites`, `POST /invites/{token}/accept`) replace `POST /groups/{id}/members`,
   and `DELETE /groups/{id}/members/me` to leave a group
@@ -86,3 +87,4 @@ Weeks 4-5 done (the app's own API with EF Core + Postgres, every endpoint works 
 - 2026-12-14: Started weeks 4-5. Created `Api` and `Infrastructure`, and finished `/me/schedule`. Topics: what "depends on" means and why `Domain` depends on nothing, table design (one row per week vs one per day), one column as primary and foreign key, `OnModelCreating`, migrations (`add` writes the file, `database update` runs it, `remove` only before running it), `ON DELETE CASCADE`, `??`, static factory methods, separate request record so nobody can send a `userId`, `Add` vs `Update`, validating with `400`, `All`. To remember: run with `dotnet watch --no-hot-reload --project src/Api`; the first `database update` prints a connection error because the database doesn't exist yet.
 - 2026-12-15: Schedule exceptions. Topics: primary keys made of two columns, `WithMany` vs `WithOne` (and `HasForeignKey` without the type), EF Core compares with the model snapshot, not the database, idempotent `PUT` and `DELETE`, `await` instead of `.Result`, `Where`/`OrderBy`/`ToListAsync` run as SQL, join tables for many-to-many. To remember: a `200`/`204` only means nothing crashed; `SaveChangesAsync` was missing again, found by checking the table with `psql`.
 - 2026-12-16: Groups and the availability endpoint, weeks 4-5 done. Topics: join tables vs lists in a column (one value per cell), foreign key lines read as "`X` must be a real `Y`", getting a new id after `SaveChangesAsync`, transactions in C# (`BeginTransactionAsync`, `CommitAsync`, undo if not committed), `Where` + `Any` for "rows that have a link to me", `404` instead of `403` so strangers can't tell which groups exist (also: same message for both cases), `409 Conflict`, where parameters come from (route, query string, body), `Select`, `Contains` (SQL `IN`), `ToDictionary`, N+1 queries. To remember: a missing `return` gives an empty `200`; test data needs a second user to catch filters that are too loose.
+- 2026-12-22: Week 6, auth tutor session (parts 1-4, no code). Topics: authentication vs authorization, `401` (unauthenticated, logging in would fix it) vs `403` vs `404` to hide that a group exists, anything the client sends can be faked (`X-User-Id` header), bearer tokens, sessions (stateful, easy to cancel) vs signed tokens (stateless, valid until they expire, so short-lived), JWT parts (header, payload, signature), encoded not encrypted, standard claims (`sub`, `exp`, `iat`, `iss`, `aud`), HS256 (one shared secret) vs RS256 (private key signs, public key verifies), Google sign-in flow (verify Google's ID token, find or create the user by Google `sub`, sign our own JWT). To remember: only put data in a token that doesn't change during its lifetime (not group ids); a leaked signing secret lets anyone forge tokens for any user, and deleting it from git isn't enough, it has to be replaced.
