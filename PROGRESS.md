@@ -1,7 +1,7 @@
 # Progress
 
 ## Current
-Week 6: JWT auth works (step 1 of auth, every endpoint uses the user from the token). Next: step 2, Google sign-in (`POST /auth/google`)
+Week 6: auth done (JWT + Google sign-in, tested end to end with my Google account as user 1). Next: invite links
 
 ## Done
 - Project defined (see Obsidian: 06 - Projects/Friend Plans App)
@@ -61,14 +61,19 @@ Week 6: JWT auth works (step 1 of auth, every endpoint uses the user from the to
 - Every endpoint takes a `ClaimsPrincipal` and reads `currentUserId` with `GetUserId()` (`ClaimsPrincipalExtensions`).
   Tested: no token gives `401`, user 2 only sees their own groups and gets `404` for group 2
 - Bruno: bearer auth set on the collection as `{{token}}`, from a secret variable in the `Local` environment (not in git)
+- Google sign-in: Google Cloud project with a Web client (redirect URI for the OAuth Playground, my account as test user).
+  `Google:ClientId` in `appsettings.json` (public; the client secret is only used by the Playground, never by the server).
+  `POST /auth/google` (`AllowAnonymous`) validates the ID token with `GoogleJsonWebSignature.ValidateAsync`
+  (`Audience` = my client ID, `401` on `InvalidJwtException`), finds the user by `GoogleSub` or creates them
+  (`Name` = Google name or email) and returns my own JWT from the shared `CreateToken` helper
+- `users.google_sub`: nullable (existing users have none), unique index (Postgres allows many NULLs), migration `AddGoogleSub`.
+  User 1 (Adrián) is linked to my Google account
+- Testing without Flutter: OAuth Playground with my own credentials and scopes `openid email profile` gives a real ID token;
+  Bruno sends it from the secret `googleIdToken` variable (`AuthGoogle` request)
 - Security fix: pinned `Microsoft.Bcl.Cryptography` 10.0.16 (a transitive dependency of the JWT package had a known
   vulnerability), updated .NET to 10.0.16 and removed the old 10.x SDKs and runtimes
 
 ## Next
-- Week 6, auth step 2: Google sign-in. Needs a Google Cloud client ID and a way to get a real Google ID token without the
-  Flutter app. `POST /auth/google` (`AllowAnonymous`) validates Google's token (`GoogleJsonWebSignature.ValidateAsync`,
-  `aud` = my Google client ID), finds or creates the user by Google `sub` (new unique column + migration) and returns my
-  own JWT. The token-creating code from `/dev/token` should become a shared helper
 - Week 6: invite links (`POST /groups/{id}/invites`, `POST /invites/{token}/accept`) replace `POST /groups/{id}/members`,
   and `DELETE /groups/{id}/members/me` to leave a group
 
@@ -83,6 +88,11 @@ Week 6: JWT auth works (step 1 of auth, every endpoint uses the user from the to
 - Write a README note on how AI is used in this project (in my own words). The repo is public now, and so is `CLAUDE.md`
 - Decide whether to change the CLAUDE.md "no implementation code" rule: framework setup and wiring shown as exact code
   that I type in, app logic in hints mode (that's how step 1 of auth was done)
+- Users created before Google sign-in (Capa, user 2) get a new empty user on their first Google login; link them by hand
+  (`UPDATE users SET google_sub = ...`) if their data matters
+- Two first logins at the same moment for the same Google account would both try to insert, and the second gets a `500`
+  from the unique index (no duplicate, but an ugly error)
+- The Flutter apps (Android, iOS, web) will each have their own Google client ID: `Audience` needs all of them
 - `01_movies.sql` can no longer be rerun on its own: `boxoffice` references `movies`, so drop `boxoffice` first (drop in reverse dependency order)
 
 ## Session log
@@ -105,3 +115,4 @@ Week 6: JWT auth works (step 1 of auth, every endpoint uses the user from the to
 - 2026-12-22: Week 6, auth tutor session (parts 1-4, no code). Topics: authentication vs authorization, `401` (unauthenticated, logging in would fix it) vs `403` vs `404` to hide that a group exists, anything the client sends can be faked (`X-User-Id` header), bearer tokens, sessions (stateful, easy to cancel) vs signed tokens (stateless, valid until they expire, so short-lived), JWT parts (header, payload, signature), encoded not encrypted, standard claims (`sub`, `exp`, `iat`, `iss`, `aud`), HS256 (one shared secret) vs RS256 (private key signs, public key verifies), Google sign-in flow (verify Google's ID token, find or create the user by Google `sub`, sign our own JWT). To remember: only put data in a token that doesn't change during its lifetime (not group ids); a leaked signing secret lets anyone forge tokens for any user, and deleting it from git isn't enough, it has to be replaced.
 - 2026-12-23: Auth tutor, parts 4-5 (no code). Redid Google sign-in step by step after getting lost: what's in Google's ID token, client ID, the four checks (signature protects the fields but doesn't judge them; `iss`; `exp`; `aud` stops a token another app received), find or create the user by `sub` (emails change and get reused), why issue my own JWT. Part 5: Google's token is checked once in `POST /auth/google`, my JWT on every request by middleware; middleware is a function with `next` (saw a toy `app.Use` example), authentication only labels the request, authorization returns `401`, order matters; secure by default with a fallback policy; secret key in user-secrets/env vars, never in the repo; claims and `ClaimsPrincipal`. Also: Minimal APIs vs controllers, lambdas. Changed CLAUDE.md so tutor mode allows generic example code.
 - 2026-12-23 (second session): Built JWT auth step 1 in hints mode. Topics: transitive dependencies and pinning a patched version (NuGet vulnerability warning, prerelease vs stable), uninstalling old .NET versions, user-secrets, reading configuration with `builder.Configuration["Section:Key"]`, fail fast with `?? throw`, base64 back to bytes, object initializers, `AddAuthorizationBuilder().SetFallbackPolicy`, a dev-only endpoint with `IsDevelopment()`, creating a token with `SecurityTokenDescriptor` + `JsonWebTokenHandler`, claims and `ClaimsPrincipal`, `MapInboundClaims`, extension methods, Bruno environments with secret variables. To remember: a token pasted with its quotes gives `401`; with the fallback policy an unknown route gives `401` without a token and `404` with one; expiry has 5 minutes of tolerance by default (`ClockSkew`); the middleware checks "logged in", the endpoint checks "can this user see this thing".
+- 2026-12-23 (third session): Google sign-in. Topics: Google Cloud project, client ID vs client secret (the ID is public, the server never needs the secret), test users while the app is in testing, OAuth Playground with my own credentials, scopes (`openid` gives the ID token), checking a token on jwt.io, `Google.Apis.Auth` (`ValidateAsync` checks signature, `iss`, `exp`, and `aud` through `Audience`), a nullable column for existing rows, unique index with many NULLs, local functions to share code in `Program.cs`, find or create. To remember: a Google ID token has my name and email, so it goes in a secret Bruno variable, never in a committed file; never copy a placeholder literally (a `<your googleSub>` UPDATE created a second me as user 3, fixed with `\gset` + delete + update in a transaction); the unique index is the last line of defense when code has bugs.
