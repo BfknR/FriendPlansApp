@@ -1,7 +1,7 @@
 # Progress
 
 ## Current
-Week 6 started: auth tutor session, parts 1-4 explained. Next: answer the part 4 quiz, then part 5 (ASP.NET Core auth middleware, `RequireAuthorization()`, claims, `currentUserId` from the token), then build it in hints mode
+Week 6: auth theory done (tutor, parts 1-5, all check questions answered). Next: build auth in hints mode
 
 ## Done
 - Project defined (see Obsidian: 06 - Projects/Friend Plans App)
@@ -54,8 +54,12 @@ Week 6 started: auth tutor session, parts 1-4 explained. Next: answer the part 4
 - `DayAvailability.IsValidMask`: only bits 0 to 23 are allowed
 
 ## Next
-- Auth tutor: part 4 quiz (unchecked `aud` with another app's Google token, identifying users by email instead of Google `sub`, why other endpoints only see our own JWT), then part 5
-- Week 6: real users. JWT auth with Google sign-in replaces the fixed user 1 (`currentUserId`)
+- Week 6: real users, in hints mode. JWT auth with Google sign-in replaces the fixed user 1 (`currentUserId`).
+  Plan from the tutor session: register JWT authentication (own `iss`, `aud`, key from `dotnet user-secrets`),
+  `UseAuthentication` then `UseAuthorization`, login required by default (fallback policy) with `AllowAnonymous` on
+  `POST /auth/google`, which validates Google's token (`GoogleJsonWebSignature.ValidateAsync`, `aud` = my Google client ID),
+  finds or creates the user by Google `sub` (new unique column) and returns my own JWT. Endpoints read `sub` from
+  `ClaimsPrincipal` (watch out for `MapInboundClaims` renaming `sub`)
 - Week 6: invite links (`POST /groups/{id}/invites`, `POST /invites/{token}/accept`) replace `POST /groups/{id}/members`,
   and `DELETE /groups/{id}/members/me` to leave a group
 
@@ -88,3 +92,4 @@ Week 6 started: auth tutor session, parts 1-4 explained. Next: answer the part 4
 - 2026-12-15: Schedule exceptions. Topics: primary keys made of two columns, `WithMany` vs `WithOne` (and `HasForeignKey` without the type), EF Core compares with the model snapshot, not the database, idempotent `PUT` and `DELETE`, `await` instead of `.Result`, `Where`/`OrderBy`/`ToListAsync` run as SQL, join tables for many-to-many. To remember: a `200`/`204` only means nothing crashed; `SaveChangesAsync` was missing again, found by checking the table with `psql`.
 - 2026-12-16: Groups and the availability endpoint, weeks 4-5 done. Topics: join tables vs lists in a column (one value per cell), foreign key lines read as "`X` must be a real `Y`", getting a new id after `SaveChangesAsync`, transactions in C# (`BeginTransactionAsync`, `CommitAsync`, undo if not committed), `Where` + `Any` for "rows that have a link to me", `404` instead of `403` so strangers can't tell which groups exist (also: same message for both cases), `409 Conflict`, where parameters come from (route, query string, body), `Select`, `Contains` (SQL `IN`), `ToDictionary`, N+1 queries. To remember: a missing `return` gives an empty `200`; test data needs a second user to catch filters that are too loose.
 - 2026-12-22: Week 6, auth tutor session (parts 1-4, no code). Topics: authentication vs authorization, `401` (unauthenticated, logging in would fix it) vs `403` vs `404` to hide that a group exists, anything the client sends can be faked (`X-User-Id` header), bearer tokens, sessions (stateful, easy to cancel) vs signed tokens (stateless, valid until they expire, so short-lived), JWT parts (header, payload, signature), encoded not encrypted, standard claims (`sub`, `exp`, `iat`, `iss`, `aud`), HS256 (one shared secret) vs RS256 (private key signs, public key verifies), Google sign-in flow (verify Google's ID token, find or create the user by Google `sub`, sign our own JWT). To remember: only put data in a token that doesn't change during its lifetime (not group ids); a leaked signing secret lets anyone forge tokens for any user, and deleting it from git isn't enough, it has to be replaced.
+- 2026-12-23: Auth tutor, parts 4-5 (no code). Redid Google sign-in step by step after getting lost: what's in Google's ID token, client ID, the four checks (signature protects the fields but doesn't judge them; `iss`; `exp`; `aud` stops a token another app received), find or create the user by `sub` (emails change and get reused), why issue my own JWT. Part 5: Google's token is checked once in `POST /auth/google`, my JWT on every request by middleware; middleware is a function with `next` (saw a toy `app.Use` example), authentication only labels the request, authorization returns `401`, order matters; secure by default with a fallback policy; secret key in user-secrets/env vars, never in the repo; claims and `ClaimsPrincipal`. Also: Minimal APIs vs controllers, lambdas. Changed CLAUDE.md so tutor mode allows generic example code.

@@ -9,7 +9,8 @@ The full project definition and plan live in my Obsidian vault:
 - I'll tell you the step, the goal and the mode. If I don't give a mode, ask.
 
 ## Modes
-- **tutor:** explain concepts, quiz me, no code.
+- **tutor:** explain concepts, quiz me. No code for the feature I'm building, but generic example code
+  that isn't that feature (e.g. a toy middleware) is allowed to make a concept concrete.
 - **hints:** I'm writing the code. Give the smallest nudge that unblocks me.
 - **review:** review what I wrote. Be blunt: bugs, bad patterns, what a senior backend engineer would flag.
 - **write:** you write the code.
