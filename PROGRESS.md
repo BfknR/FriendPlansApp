@@ -1,7 +1,7 @@
 # Progress
 
 ## Current
-Week 6: auth theory done (tutor, parts 1-5, all check questions answered). Next: build auth in hints mode
+Week 6: JWT auth works (step 1 of auth, every endpoint uses the user from the token). Next: step 2, Google sign-in (`POST /auth/google`)
 
 ## Done
 - Project defined (see Obsidian: 06 - Projects/Friend Plans App)
@@ -53,13 +53,22 @@ Week 6: auth theory done (tutor, parts 1-5, all check questions answered). Next:
   turns them into Domain `WeeklySchedule`s with `WeeklyScheduleRow.ToDomain` and returns `FindBestWindows`
 - `DayAvailability.IsValidMask`: only bits 0 to 23 are allowed
 
+- JWT auth (step 1, no Google yet): `AddAuthentication` + `AddJwtBearer` checks issuer, audience and the HS256 key
+  (`Jwt:Issuer`/`Jwt:Audience` in `appsettings.json`, `Jwt:Key` in user-secrets as base64, the app stops at startup with a
+  clear message if one is missing), `MapInboundClaims = false` so `sub` stays `sub`, `UseAuthentication` then
+  `UseAuthorization`, and a fallback policy so every endpoint needs a logged-in user
+- `POST /dev/token/{userId}`: only exists in Development, `AllowAnonymous`, returns a 1-hour token for any user id
+- Every endpoint takes a `ClaimsPrincipal` and reads `currentUserId` with `GetUserId()` (`ClaimsPrincipalExtensions`).
+  Tested: no token gives `401`, user 2 only sees their own groups and gets `404` for group 2
+- Bruno: bearer auth set on the collection as `{{token}}`, from a secret variable in the `Local` environment (not in git)
+- Security fix: pinned `Microsoft.Bcl.Cryptography` 10.0.16 (a transitive dependency of the JWT package had a known
+  vulnerability), updated .NET to 10.0.16 and removed the old 10.x SDKs and runtimes
+
 ## Next
-- Week 6: real users, in hints mode. JWT auth with Google sign-in replaces the fixed user 1 (`currentUserId`).
-  Plan from the tutor session: register JWT authentication (own `iss`, `aud`, key from `dotnet user-secrets`),
-  `UseAuthentication` then `UseAuthorization`, login required by default (fallback policy) with `AllowAnonymous` on
-  `POST /auth/google`, which validates Google's token (`GoogleJsonWebSignature.ValidateAsync`, `aud` = my Google client ID),
-  finds or creates the user by Google `sub` (new unique column) and returns my own JWT. Endpoints read `sub` from
-  `ClaimsPrincipal` (watch out for `MapInboundClaims` renaming `sub`)
+- Week 6, auth step 2: Google sign-in. Needs a Google Cloud client ID and a way to get a real Google ID token without the
+  Flutter app. `POST /auth/google` (`AllowAnonymous`) validates Google's token (`GoogleJsonWebSignature.ValidateAsync`,
+  `aud` = my Google client ID), finds or creates the user by Google `sub` (new unique column + migration) and returns my
+  own JWT. The token-creating code from `/dev/token` should become a shared helper
 - Week 6: invite links (`POST /groups/{id}/invites`, `POST /invites/{token}/accept`) replace `POST /groups/{id}/members`,
   and `DELETE /groups/{id}/members/me` to leave a group
 
@@ -72,6 +81,8 @@ Week 6: auth theory done (tutor, parts 1-5, all check questions answered). Next:
   when deleting a movie that has box office data
 - Delete the local branch `backup/before-trailer-rewrite` (left over from the commit rewrite)
 - Write a README note on how AI is used in this project (in my own words). The repo is public now, and so is `CLAUDE.md`
+- Decide whether to change the CLAUDE.md "no implementation code" rule: framework setup and wiring shown as exact code
+  that I type in, app logic in hints mode (that's how step 1 of auth was done)
 - `01_movies.sql` can no longer be rerun on its own: `boxoffice` references `movies`, so drop `boxoffice` first (drop in reverse dependency order)
 
 ## Session log
@@ -93,3 +104,4 @@ Week 6: auth theory done (tutor, parts 1-5, all check questions answered). Next:
 - 2026-12-16: Groups and the availability endpoint, weeks 4-5 done. Topics: join tables vs lists in a column (one value per cell), foreign key lines read as "`X` must be a real `Y`", getting a new id after `SaveChangesAsync`, transactions in C# (`BeginTransactionAsync`, `CommitAsync`, undo if not committed), `Where` + `Any` for "rows that have a link to me", `404` instead of `403` so strangers can't tell which groups exist (also: same message for both cases), `409 Conflict`, where parameters come from (route, query string, body), `Select`, `Contains` (SQL `IN`), `ToDictionary`, N+1 queries. To remember: a missing `return` gives an empty `200`; test data needs a second user to catch filters that are too loose.
 - 2026-12-22: Week 6, auth tutor session (parts 1-4, no code). Topics: authentication vs authorization, `401` (unauthenticated, logging in would fix it) vs `403` vs `404` to hide that a group exists, anything the client sends can be faked (`X-User-Id` header), bearer tokens, sessions (stateful, easy to cancel) vs signed tokens (stateless, valid until they expire, so short-lived), JWT parts (header, payload, signature), encoded not encrypted, standard claims (`sub`, `exp`, `iat`, `iss`, `aud`), HS256 (one shared secret) vs RS256 (private key signs, public key verifies), Google sign-in flow (verify Google's ID token, find or create the user by Google `sub`, sign our own JWT). To remember: only put data in a token that doesn't change during its lifetime (not group ids); a leaked signing secret lets anyone forge tokens for any user, and deleting it from git isn't enough, it has to be replaced.
 - 2026-12-23: Auth tutor, parts 4-5 (no code). Redid Google sign-in step by step after getting lost: what's in Google's ID token, client ID, the four checks (signature protects the fields but doesn't judge them; `iss`; `exp`; `aud` stops a token another app received), find or create the user by `sub` (emails change and get reused), why issue my own JWT. Part 5: Google's token is checked once in `POST /auth/google`, my JWT on every request by middleware; middleware is a function with `next` (saw a toy `app.Use` example), authentication only labels the request, authorization returns `401`, order matters; secure by default with a fallback policy; secret key in user-secrets/env vars, never in the repo; claims and `ClaimsPrincipal`. Also: Minimal APIs vs controllers, lambdas. Changed CLAUDE.md so tutor mode allows generic example code.
+- 2026-12-23 (second session): Built JWT auth step 1 in hints mode. Topics: transitive dependencies and pinning a patched version (NuGet vulnerability warning, prerelease vs stable), uninstalling old .NET versions, user-secrets, reading configuration with `builder.Configuration["Section:Key"]`, fail fast with `?? throw`, base64 back to bytes, object initializers, `AddAuthorizationBuilder().SetFallbackPolicy`, a dev-only endpoint with `IsDevelopment()`, creating a token with `SecurityTokenDescriptor` + `JsonWebTokenHandler`, claims and `ClaimsPrincipal`, `MapInboundClaims`, extension methods, Bruno environments with secret variables. To remember: a token pasted with its quotes gives `401`; with the fallback policy an unknown route gives `401` without a token and `404` with one; expiry has 5 minutes of tolerance by default (`ClockSkew`); the middleware checks "logged in", the endpoint checks "can this user see this thing".

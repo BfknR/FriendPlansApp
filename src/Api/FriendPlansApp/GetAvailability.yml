@@ -5,13 +5,13 @@ info:
 
 http:
   method: GET
-  url: http://localhost:5153/groups/1/availability?weekStart=2026-12-21&minFree=0
+  url: http://localhost:5153/groups/1/availability?weekStart=2026-12-14&minFree=1
   params:
     - name: weekStart
-      value: 2026-12-21
+      value: 2026-12-14
       type: query
     - name: minFree
-      value: "0"
+      value: "1"
       type: query
   auth: inherit
 
