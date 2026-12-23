@@ -1,7 +1,7 @@
 # Progress
 
 ## Current
-Week 6: auth done (JWT + Google sign-in, tested end to end with my Google account as user 1). Next: invite links
+Week 6: auth done (JWT + Google sign-in, tested end to end with my Google account as user 1). Next: split `Program.cs`, then invite links
 
 ## Done
 - Project defined (see Obsidian: 06 - Projects/Friend Plans App)
@@ -74,6 +74,8 @@ Week 6: auth done (JWT + Google sign-in, tested end to end with my Google accoun
   vulnerability), updated .NET to 10.0.16 and removed the old 10.x SDKs and runtimes
 
 ## Next
+- Split `Program.cs` before the invites: endpoints in separate files by area (`/me`, `/groups`, `/auth`, `/dev`),
+  `Program.cs` keeps only the setup (services, auth, middleware)
 - Week 6: invite links (`POST /groups/{id}/invites`, `POST /invites/{token}/accept`) replace `POST /groups/{id}/members`,
   and `DELETE /groups/{id}/members/me` to leave a group
 
