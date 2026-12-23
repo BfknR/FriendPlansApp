@@ -1,26 +1,78 @@
 using Infrastructure;
-using Microsoft.EntityFrameworkCore;
 using Api;
 using Domain;
-
-const int currentUserId = 1;
+using System.Security.Claims;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.IdentityModel.JsonWebTokens;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddDbContext<FriendPlansDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("FriendPlans")).UseSnakeCaseNamingConvention());
 
+string issuer = builder.Configuration["Jwt:Issuer"] ?? throw new InvalidOperationException("Jwt:Issuer is missing.");
+string audience = builder.Configuration["Jwt:Audience"] ?? throw new InvalidOperationException("Jwt:Audience is missing.");
+string key = builder.Configuration["Jwt:Key"] ?? throw new InvalidOperationException("Jwt:Key is missing. Set it with dotnet user-secrets.");
+
+SymmetricSecurityKey signingKey = new(Convert.FromBase64String(key));
+
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidIssuer = issuer,
+            ValidAudience = audience,
+            IssuerSigningKey = signingKey
+        };
+        options.MapInboundClaims = false;
+    });
+
+builder.Services.AddAuthorizationBuilder()
+    .SetFallbackPolicy(new AuthorizationPolicyBuilder()
+        .RequireAuthenticatedUser()
+        .Build());
+
 var app = builder.Build();
 
-app.MapGet("/me/schedule", async (FriendPlansDbContext db) =>
+app.UseAuthentication();
+app.UseAuthorization();
+
+if (app.Environment.IsDevelopment())
 {
+    app.MapPost("/dev/token/{userId}", (int userId) =>
+    {
+        var descriptor = new SecurityTokenDescriptor
+        {
+            Subject = new ClaimsIdentity([new Claim(JwtRegisteredClaimNames.Sub, userId.ToString())]),
+            Issuer = issuer,
+            Audience = audience,
+            Expires = DateTime.UtcNow.AddHours(1),
+            SigningCredentials = new SigningCredentials(signingKey, SecurityAlgorithms.HmacSha256)
+        };
+
+        string token = new JsonWebTokenHandler().CreateToken(descriptor);
+        return Results.Ok(new { token });
+    }).AllowAnonymous();
+
+}
+
+app.MapGet("/me/schedule", async (FriendPlansDbContext db, ClaimsPrincipal user) =>
+{
+    int currentUserId = user.GetUserId();
+
     WeeklyScheduleRow? schedule = await db.WeeklySchedules
         .FirstOrDefaultAsync(s => s.UserId == currentUserId);
 
     return Results.Ok(schedule ?? WeeklyScheduleRow.Empty(currentUserId));
 });
 
-app.MapPut("/me/schedule", async (FriendPlansDbContext db, SaveScheduleRequest request) =>
+app.MapPut("/me/schedule", async (FriendPlansDbContext db, ClaimsPrincipal user, SaveScheduleRequest request) =>
 {
+    int currentUserId = user.GetUserId();
+
     if (!request.IsValid())
         return Results.BadRequest("The schedule is not valid.");
 
@@ -36,8 +88,9 @@ app.MapPut("/me/schedule", async (FriendPlansDbContext db, SaveScheduleRequest r
     return Results.Ok(updatedSchedule);
 });
 
-app.MapPut("/me/exceptions/{date}", async (DateOnly date, FriendPlansDbContext db, SaveExceptionRequest request) =>
+app.MapPut("/me/exceptions/{date}", async (DateOnly date, FriendPlansDbContext db, ClaimsPrincipal user, SaveExceptionRequest request) =>
 {
+    int currentUserId = user.GetUserId();
     if (!request.IsValid())
         return Results.BadRequest("The mask is not valid.");
 
@@ -53,8 +106,10 @@ app.MapPut("/me/exceptions/{date}", async (DateOnly date, FriendPlansDbContext d
     return Results.Ok(updatedException);
 });
 
-app.MapDelete("/me/exceptions/{date}", async (DateOnly date, FriendPlansDbContext db) =>
+app.MapDelete("/me/exceptions/{date}", async (DateOnly date, FriendPlansDbContext db, ClaimsPrincipal user) =>
 {
+    int currentUserId = user.GetUserId();
+
     ScheduleExceptionRow? scheduleException = await db.ScheduleExceptions.FirstOrDefaultAsync(s => s.UserId == currentUserId && s.Date == date);
 
     if (scheduleException != null)
@@ -66,8 +121,10 @@ app.MapDelete("/me/exceptions/{date}", async (DateOnly date, FriendPlansDbContex
     return Results.NoContent();
 });
 
-app.MapGet("/me/exceptions", async (FriendPlansDbContext db) =>
+app.MapGet("/me/exceptions", async (FriendPlansDbContext db, ClaimsPrincipal user) =>
 {
+    int currentUserId = user.GetUserId();
+
     return Results.Ok(
         await db.ScheduleExceptions
             .Where(e => e.UserId == currentUserId && e.Date >= DateOnly.FromDateTime(DateTime.Today))
@@ -75,8 +132,10 @@ app.MapGet("/me/exceptions", async (FriendPlansDbContext db) =>
             .ToListAsync());
 });
 
-app.MapPost("/groups", async (FriendPlansDbContext db, CreateGroupRequest request) =>
+app.MapPost("/groups", async (FriendPlansDbContext db, ClaimsPrincipal user, CreateGroupRequest request) =>
 {
+    int currentUserId = user.GetUserId();
+
     await using var transaction = await db.Database.BeginTransactionAsync();
 
     Group group = new(Id: 0, Name: request.Name);
@@ -92,8 +151,10 @@ app.MapPost("/groups", async (FriendPlansDbContext db, CreateGroupRequest reques
     return Results.Created($"/groups/{group.Id}", group);
 });
 
-app.MapGet("/groups", async (FriendPlansDbContext db) =>
+app.MapGet("/groups", async (FriendPlansDbContext db, ClaimsPrincipal user) =>
 {
+    int currentUserId = user.GetUserId();
+
     List<Group> groups = await db.Groups.Where(g => db.Memberships
         .Any(m => m.GroupId == g.Id && m.UserId == currentUserId))
         .OrderBy(g => g.Name)
@@ -102,8 +163,10 @@ app.MapGet("/groups", async (FriendPlansDbContext db) =>
     return Results.Ok(groups);
 });
 
-app.MapGet("/groups/{id}", async (FriendPlansDbContext db, int id) =>
+app.MapGet("/groups/{id}", async (FriendPlansDbContext db, ClaimsPrincipal user, int id) =>
 {
+    int currentUserId = user.GetUserId();
+
     if (!await db.Memberships.AnyAsync(m => m.GroupId == id && m.UserId == currentUserId))
         return Results.NotFound("There's no group you belong to.");
 
@@ -119,8 +182,10 @@ app.MapGet("/groups/{id}", async (FriendPlansDbContext db, int id) =>
     return Results.Ok(groupDetails);
 });
 
-app.MapPost("/groups/{groupId}/members", async (FriendPlansDbContext db, int groupId, AddMemberRequest request) =>
+app.MapPost("/groups/{groupId}/members", async (FriendPlansDbContext db, ClaimsPrincipal user, int groupId, AddMemberRequest request) =>
 {
+    int currentUserId = user.GetUserId();
+
     if (!await db.Memberships.AnyAsync(m => m.UserId == currentUserId && m.GroupId == groupId))
         return Results.NotFound("You are not on the group.");
 
@@ -137,8 +202,10 @@ app.MapPost("/groups/{groupId}/members", async (FriendPlansDbContext db, int gro
     return Results.Created($"/groups/{groupId}/members/{request.UserId}", membership);
 });
 
-app.MapGet("/groups/{groupId}/availability", async (FriendPlansDbContext db, int groupId, DateOnly weekStart, int minFree) =>
+app.MapGet("/groups/{groupId}/availability", async (FriendPlansDbContext db, ClaimsPrincipal user, int groupId, DateOnly weekStart, int minFree) =>
 {
+    int currentUserId = user.GetUserId();
+
     if (!await db.Memberships.AnyAsync(m => m.UserId == currentUserId && m.GroupId == groupId))
         return Results.NotFound("Group not found.");
 
