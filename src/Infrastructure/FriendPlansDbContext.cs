@@ -13,6 +13,10 @@ public class FriendPlansDbContext(DbContextOptions<FriendPlansDbContext> options
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<User>(user =>
+        {
+            user.HasIndex(u => u.GoogleSub).IsUnique();
+        });
         modelBuilder.Entity<WeeklyScheduleRow>(WeeklySchedules =>
         {
             WeeklySchedules.HasKey(s => s.UserId);

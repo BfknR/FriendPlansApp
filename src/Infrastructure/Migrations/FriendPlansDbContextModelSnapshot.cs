@@ -90,6 +90,10 @@ namespace Infrastructure.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("GoogleSub")
+                        .HasColumnType("text")
+                        .HasColumnName("google_sub");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasColumnType("text")
@@ -97,6 +101,10 @@ namespace Infrastructure.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_users");
+
+                    b.HasIndex("GoogleSub")
+                        .IsUnique()
+                        .HasDatabaseName("ix_users_google_sub");
 
                     b.ToTable("users", (string)null);
                 });

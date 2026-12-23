@@ -1,0 +1,22 @@
+info:
+  name: AuthGoogle
+  type: http
+  seq: 12
+
+http:
+  method: POST
+  url: http://localhost:5153/auth/google
+  body:
+    type: json
+    data: |-
+      {
+        "idToken": "{{googleIdToken}}"
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
