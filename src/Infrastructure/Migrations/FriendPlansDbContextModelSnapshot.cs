@@ -42,6 +42,29 @@ namespace Infrastructure.Migrations
                     b.ToTable("groups", (string)null);
                 });
 
+            modelBuilder.Entity("Infrastructure.Invite", b =>
+                {
+                    b.Property<string>("Token")
+                        .HasColumnType("text")
+                        .HasColumnName("token");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.Property<int>("GroupId")
+                        .HasColumnType("integer")
+                        .HasColumnName("group_id");
+
+                    b.HasKey("Token")
+                        .HasName("pk_invites");
+
+                    b.HasIndex("GroupId")
+                        .HasDatabaseName("ix_invites_group_id");
+
+                    b.ToTable("invites", (string)null);
+                });
+
             modelBuilder.Entity("Infrastructure.Membership", b =>
                 {
                     b.Property<int>("UserId")
@@ -147,6 +170,16 @@ namespace Infrastructure.Migrations
                         .HasName("pk_weekly_schedules");
 
                     b.ToTable("weekly_schedules", (string)null);
+                });
+
+            modelBuilder.Entity("Infrastructure.Invite", b =>
+                {
+                    b.HasOne("Infrastructure.Group", null)
+                        .WithMany()
+                        .HasForeignKey("GroupId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_invites_groups_group_id");
                 });
 
             modelBuilder.Entity("Infrastructure.Membership", b =>

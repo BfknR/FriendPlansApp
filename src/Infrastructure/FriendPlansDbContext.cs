@@ -10,6 +10,7 @@ public class FriendPlansDbContext(DbContextOptions<FriendPlansDbContext> options
     public DbSet<ScheduleExceptionRow> ScheduleExceptions => Set<ScheduleExceptionRow>();
     public DbSet<Group> Groups => Set<Group>();
     public DbSet<Membership> Memberships => Set<Membership>();
+    public DbSet<Invite> Invites => Set<Invite>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -36,6 +37,11 @@ public class FriendPlansDbContext(DbContextOptions<FriendPlansDbContext> options
                 .HasForeignKey(m => m.UserId);
             Membership.HasOne<Group>().WithMany()
                 .HasForeignKey(m => m.GroupId);
+        });
+        modelBuilder.Entity<Invite>(Invite =>
+        {
+            Invite.HasKey(i => i.Token);
+            Invite.HasOne<Group>().WithMany().HasForeignKey(i => i.GroupId);
         });
     }
 }
