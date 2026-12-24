@@ -2,6 +2,7 @@ using Infrastructure;
 using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
 using Domain;
+using System.Data;
 
 namespace Api;
 
@@ -96,6 +97,25 @@ public static class GroupEndpoints
                     weekStart: weekStart,
                     minFree: minFree
                 ));
+        });
+
+        app.MapDelete("/groups/{groupId}/members/me", async (FriendPlansDbContext db, ClaimsPrincipal user, int groupId) =>
+        {
+            int currentUserId = user.GetUserId();
+
+            Membership? membership = await db.Memberships.FirstOrDefaultAsync(m => m.GroupId == groupId && m.UserId == currentUserId);
+
+            if (membership is null)
+                return Results.NoContent();
+
+            if (await db.Memberships.AnyAsync(m => m.GroupId == groupId && m.UserId != currentUserId))
+                db.Memberships.Remove(membership);
+            else
+                db.Groups.Remove(await db.Groups.FirstAsync(g => g.Id == groupId));
+
+            await db.SaveChangesAsync();
+
+            return Results.NoContent();
         });
     }
 }
