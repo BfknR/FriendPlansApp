@@ -42,36 +42,25 @@ builder.Services.AddAuthorizationBuilder()
         .RequireAuthenticatedUser()
         .Build());
 
-var app = builder.Build();
+builder.Services.AddSingleton(new TokenService(issuer, audience, signingKey));
 
-string CreateToken(int userId)
-{
-    var descriptor = new SecurityTokenDescriptor
-    {
-        Subject = new ClaimsIdentity([new Claim(JwtRegisteredClaimNames.Sub, userId.ToString())]),
-        Issuer = issuer,
-        Audience = audience,
-        Expires = DateTime.UtcNow.AddHours(1),
-        SigningCredentials = new SigningCredentials(signingKey, SecurityAlgorithms.HmacSha256)
-    };
-    return new JsonWebTokenHandler().CreateToken(descriptor);
-}
+var app = builder.Build();
 
 app.UseAuthentication();
 app.UseAuthorization();
 
 if (app.Environment.IsDevelopment())
 {
-    app.MapPost("/dev/token/{userId}", (int userId) =>
+    app.MapPost("/dev/token/{userId}", (TokenService tokenService, int userId) =>
     {
-        return Results.Ok(new { token = CreateToken(userId) });
+        return Results.Ok(new { token = tokenService.CreateToken(userId) });
     }).AllowAnonymous();
-
 }
 
-app.MapPost("/auth/google", async (GoogleLoginRequest request, FriendPlansDbContext db) =>
+app.MapPost("/auth/google", async (TokenService tokenService, GoogleLoginRequest request, FriendPlansDbContext db) =>
 {
     GoogleJsonWebSignature.Payload payload;
+
     try
     {
         payload = await GoogleJsonWebSignature.ValidateAsync(request.IdToken,
@@ -95,7 +84,7 @@ app.MapPost("/auth/google", async (GoogleLoginRequest request, FriendPlansDbCont
         await db.SaveChangesAsync();
     }
 
-    return Results.Ok(new { token = CreateToken(user.Id) });
+    return Results.Ok(new { token = tokenService.CreateToken(user.Id) });
 }).AllowAnonymous();
 
 app.MapMeEndpoints();
