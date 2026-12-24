@@ -45,6 +45,7 @@ public static class GroupEndpoints
         {
             int currentUserId = user.GetUserId();
 
+            // 404 instead of 403, so strangers can't tell which groups exist.
             if (!await db.Memberships.AnyAsync(m => m.GroupId == id && m.UserId == currentUserId))
                 return Results.NotFound("There's no group you belong to.");
 
@@ -105,13 +106,18 @@ public static class GroupEndpoints
 
             Membership? membership = await db.Memberships.FirstOrDefaultAsync(m => m.GroupId == groupId && m.UserId == currentUserId);
 
+            // Leaving twice is not an error: the user is already out.
             if (membership is null)
                 return Results.NoContent();
 
             if (await db.Memberships.AnyAsync(m => m.GroupId == groupId && m.UserId != currentUserId))
                 db.Memberships.Remove(membership);
             else
+            {
+                // Removing a Group makes the database remove
+                // its memberships and invites.
                 db.Groups.Remove(await db.Groups.FirstAsync(g => g.Id == groupId));
+            }
 
             await db.SaveChangesAsync();
 

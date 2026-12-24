@@ -30,9 +30,13 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             ValidAudience = audience,
             IssuerSigningKey = signingKey
         };
+        // By default ASP.NET renames some claims to long names,
+        // this line turns that off so we can get UserId from the sub.
         options.MapInboundClaims = false;
     });
 
+// Every endpoint requires authentication
+// except stated otherwise with .AllowAnonymous().
 builder.Services.AddAuthorizationBuilder()
     .SetFallbackPolicy(new AuthorizationPolicyBuilder()
         .RequireAuthenticatedUser()

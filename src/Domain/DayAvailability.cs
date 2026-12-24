@@ -1,5 +1,9 @@
 namespace Domain;
 
+/// <summary>
+/// One day of availability, stored as 24 bits in one number.
+/// Bit 0 is 00:00-01:00 and bit 23 is 23:00-00:00. 1 means free, 0 means busy.
+/// </summary>
 public record DayAvailability(
     int Mask
 )
