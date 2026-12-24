@@ -84,8 +84,6 @@ Week 6 done: auth, `Program.cs` split, invite links and leaving a group. Next: w
   is deleted, and its invites with it
 
 ## Next
-- Small commit first: write the "why" comments (`MapInboundClaims`, the fallback policy, `404` instead of `403`, `204` on
-  deletes, a `/// <summary>` on `DayAvailability`), and use a secret `{{inviteToken}}` variable in the Bruno `AcceptInvite` request
 - Weeks 7-8: Flutter client (schedule editor, groups, heatmap, WhatsApp share) against the local API
 
 ## Open problems / questions
