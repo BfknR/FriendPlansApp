@@ -64,26 +64,6 @@ public static class GroupEndpoints
             return Results.Ok(groupDetails);
         });
 
-        app.MapPost("/groups/{groupId}/members", async (FriendPlansDbContext db, ClaimsPrincipal user, int groupId, AddMemberRequest request) =>
-        {
-            int currentUserId = user.GetUserId();
-
-            if (!await db.Memberships.AnyAsync(m => m.UserId == currentUserId && m.GroupId == groupId))
-                return Results.NotFound("You are not on the group.");
-
-            if (!await db.Users.AnyAsync(u => u.Id == request.UserId))
-                return Results.NotFound("User doesn't exist.");
-
-            if (await db.Memberships.AnyAsync(m => m.UserId == request.UserId && m.GroupId == groupId))
-                return Results.Conflict($"User {request.UserId} is already on group {groupId}.");
-
-            Membership membership = new(groupId, request.UserId);
-            db.Memberships.Add(membership);
-            await db.SaveChangesAsync();
-
-            return Results.Created($"/groups/{groupId}/members/{request.UserId}", membership);
-        });
-
         app.MapGet("/groups/{groupId}/availability", async (FriendPlansDbContext db, ClaimsPrincipal user, int groupId, DateOnly weekStart, int minFree) =>
         {
             int currentUserId = user.GetUserId();
