@@ -51,5 +51,6 @@ if (app.Environment.IsDevelopment())
 app.MapAuthEndpoints(googleClientId);
 app.MapMeEndpoints();
 app.MapGroupEndpoints();
+app.MapInviteEndpoints();
 
 app.Run();
