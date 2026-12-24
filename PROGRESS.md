@@ -1,7 +1,7 @@
 # Progress
 
 ## Current
-Week 6: auth done (JWT + Google sign-in, tested end to end with my Google account as user 1). Next: split `Program.cs`, then invite links
+Week 6 done: auth, `Program.cs` split, invite links and leaving a group. Next: weeks 7-8, the Flutter client
 
 ## Done
 - Project defined (see Obsidian: 06 - Projects/Friend Plans App)
@@ -47,8 +47,7 @@ Week 6: auth done (JWT + Google sign-in, tested end to end with my Google accoun
 - `schedule_exceptions` table (primary key `user_id` + `date`) and `PUT`, `DELETE` and `GET /me/exceptions`
   (`GET` lists today's and future ones, ordered by date; `DELETE` returns `204` even if there was nothing to delete)
 - `groups` and `memberships` (join table, primary key `group_id` + `user_id`). `POST /groups` (creator becomes a member,
-  in a transaction), `GET /groups` (mine, by name), `GET /groups/{id}` (with members), `POST /groups/{id}/members`
-  (`404` if I'm not in the group or the user doesn't exist, `409` if already a member). Groups I'm not in always give `404`
+  in a transaction), `GET /groups` (mine, by name), `GET /groups/{id}` (with members). Groups I'm not in always give `404`
 - `GET /groups/{id}/availability?weekStart=...&minFree=...`: loads members, weeks and that week's exceptions in 4 queries,
   turns them into Domain `WeeklySchedule`s with `WeeklyScheduleRow.ToDomain` and returns `FindBestWindows`
 - `DayAvailability.IsValidMask`: only bits 0 to 23 are allowed
@@ -72,12 +71,22 @@ Week 6: auth done (JWT + Google sign-in, tested end to end with my Google accoun
   Bruno sends it from the secret `googleIdToken` variable (`AuthGoogle` request)
 - Security fix: pinned `Microsoft.Bcl.Cryptography` 10.0.16 (a transitive dependency of the JWT package had a known
   vulnerability), updated .NET to 10.0.16 and removed the old 10.x SDKs and runtimes
+- Split `Program.cs`: it only has setup now. Endpoints are extension methods on `IEndpointRouteBuilder` (`MapMeEndpoints`...),
+  in folders by feature (`Auth/`, `Groups/`, `Invites/`, `Me/`), all in the `Api` namespace. `CreateToken` moved to
+  `TokenService`, registered as a singleton. Bruno requests are in folders too
+- Privacy fix: `GET /groups/{id}` returned whole `User` rows, so members could see each other's `googleSub`. It now returns
+  `GroupUserResponse` (id and name), sorted by name
+- `invites` table (primary key `token`, `group_id`, `expires_at`; deleted with the group), migration `AddInvites`
+- `POST /groups/{groupId}/invites` (members only, random 32-character token, lasts 7 days, can be used by several people) and
+  `POST /invites/{token}/accept` (`404` if it doesn't exist or has expired, `200` even if already a member).
+  They replace `POST /groups/{groupId}/members`, which is gone
+- `DELETE /groups/{groupId}/members/me`: leaves a group (`204` even if I wasn't in it); when the last member leaves, the group
+  is deleted, and its invites with it
 
 ## Next
-- Split `Program.cs` before the invites: endpoints in separate files by area (`/me`, `/groups`, `/auth`, `/dev`),
-  `Program.cs` keeps only the setup (services, auth, middleware)
-- Week 6: invite links (`POST /groups/{id}/invites`, `POST /invites/{token}/accept`) replace `POST /groups/{id}/members`,
-  and `DELETE /groups/{id}/members/me` to leave a group
+- Small commit first: write the "why" comments (`MapInboundClaims`, the fallback policy, `404` instead of `403`, `204` on
+  deletes, a `/// <summary>` on `DayAvailability`), and use a secret `{{inviteToken}}` variable in the Bruno `AcceptInvite` request
+- Weeks 7-8: Flutter client (schedule editor, groups, heatmap, WhatsApp share) against the local API
 
 ## Open problems / questions
 - "Today" in `GET /me/exceptions` is the server's date; it should use the group's timezone once deployed
@@ -92,6 +101,12 @@ Week 6: auth done (JWT + Google sign-in, tested end to end with my Google accoun
   that I type in, app logic in hints mode (that's how step 1 of auth was done)
 - Users created before Google sign-in (Capa, user 2) get a new empty user on their first Google login; link them by hand
   (`UPDATE users SET google_sub = ...`) if their data matters
+- Accepting the same invite twice at the same moment could still give a `500`: both requests can pass the "already a member"
+  check before either one saves (the primary key prevents a duplicate)
+- If the last two members leave at the same moment, each can see the other as still there, and the group stays with no members
+- An invite can't be cancelled: a leaked link works until it expires
+- The endpoints have no automated tests, only manual ones in Bruno (`tests/Api.Tests` is planned but doesn't exist)
+- The Bruno `MeEndpoints` requests all have `seq: 1`, so the runner's order isn't fixed
 - Two first logins at the same moment for the same Google account would both try to insert, and the second gets a `500`
   from the unique index (no duplicate, but an ugly error)
 - The Flutter apps (Android, iOS, web) will each have their own Google client ID: `Audience` needs all of them
@@ -118,3 +133,4 @@ Week 6: auth done (JWT + Google sign-in, tested end to end with my Google accoun
 - 2026-12-23: Auth tutor, parts 4-5 (no code). Redid Google sign-in step by step after getting lost: what's in Google's ID token, client ID, the four checks (signature protects the fields but doesn't judge them; `iss`; `exp`; `aud` stops a token another app received), find or create the user by `sub` (emails change and get reused), why issue my own JWT. Part 5: Google's token is checked once in `POST /auth/google`, my JWT on every request by middleware; middleware is a function with `next` (saw a toy `app.Use` example), authentication only labels the request, authorization returns `401`, order matters; secure by default with a fallback policy; secret key in user-secrets/env vars, never in the repo; claims and `ClaimsPrincipal`. Also: Minimal APIs vs controllers, lambdas. Changed CLAUDE.md so tutor mode allows generic example code.
 - 2026-12-23 (second session): Built JWT auth step 1 in hints mode. Topics: transitive dependencies and pinning a patched version (NuGet vulnerability warning, prerelease vs stable), uninstalling old .NET versions, user-secrets, reading configuration with `builder.Configuration["Section:Key"]`, fail fast with `?? throw`, base64 back to bytes, object initializers, `AddAuthorizationBuilder().SetFallbackPolicy`, a dev-only endpoint with `IsDevelopment()`, creating a token with `SecurityTokenDescriptor` + `JsonWebTokenHandler`, claims and `ClaimsPrincipal`, `MapInboundClaims`, extension methods, Bruno environments with secret variables. To remember: a token pasted with its quotes gives `401`; with the fallback policy an unknown route gives `401` without a token and `404` with one; expiry has 5 minutes of tolerance by default (`ClockSkew`); the middleware checks "logged in", the endpoint checks "can this user see this thing".
 - 2026-12-23 (third session): Google sign-in. Topics: Google Cloud project, client ID vs client secret (the ID is public, the server never needs the secret), test users while the app is in testing, OAuth Playground with my own credentials, scopes (`openid` gives the ID token), checking a token on jwt.io, `Google.Apis.Auth` (`ValidateAsync` checks signature, `iss`, `exp`, and `aud` through `Audience`), a nullable column for existing rows, unique index with many NULLs, local functions to share code in `Program.cs`, find or create. To remember: a Google ID token has my name and email, so it goes in a secret Bruno variable, never in a committed file; never copy a placeholder literally (a `<your googleSub>` UPDATE created a second me as user 3, fixed with `\gset` + delete + update in a transaction); the unique index is the last line of defense when code has bugs.
+- 2026-12-24: Split `Program.cs` and built the invite links, in hints mode. Topics: endpoint files with extension methods on `IEndpointRouteBuilder`, comments explain why and not what, folders by feature, `git mv` in its own commit, response records instead of database entities (`Select` into a record only reads the columns it needs), sharing one object through dependency injection (`AddSingleton`, asked for as a parameter), `RandomNumberGenerator` for secrets, expiration dates in UTC, cascade deletes, `FirstAsync` vs `FirstOrDefaultAsync`, idempotent requests and why they make retries safe. To remember: one `SaveChangesAsync` is already all or nothing, two that must succeed together need a transaction; a `204` from an idempotent delete doesn't prove anything was deleted, so check the table (it happened twice today); say date comparisons out loud (`ExpiresAt > UtcNow` rejected the valid invites).
