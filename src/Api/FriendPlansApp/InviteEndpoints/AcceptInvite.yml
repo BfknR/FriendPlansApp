@@ -5,10 +5,8 @@ info:
 
 http:
   method: POST
-  url: http://localhost:5153/invites/431D240B627F04317E666CDB77FA6E25/accept
-  auth:
-    type: bearer
-    token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJhdWQiOiJmcmllbmRwbGFucy1hcHAiLCJpc3MiOiJmcmllbmRwbGFucy1hcGkiLCJleHAiOjE3OTgxMjY5MDIsInN1YiI6IjIiLCJpYXQiOjE3OTgxMjMzMDIsIm5iZiI6MTc5ODEyMzMwMn0.XwVflHFhRjZjH4gILudK88QIajdcXCu-IjocZATX5d4
+  url: http://localhost:5153/invites/{{inviteToken}}/accept
+  auth: inherit
 
 settings:
   encodeUrl: true

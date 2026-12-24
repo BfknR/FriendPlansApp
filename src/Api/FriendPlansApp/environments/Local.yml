@@ -6,3 +6,6 @@ variables:
   - secret: true
     name: googleIdToken
     description: ""
+  - secret: true
+    name: inviteToken
+    description: ""
