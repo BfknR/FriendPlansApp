@@ -52,7 +52,12 @@ public static class GroupEndpoints
             if (group is null)
                 return Results.NotFound("Group couldn't be found.");
 
-            List<User> members = await db.Users.Where(u => db.Memberships.Any(m => m.GroupId == group.Id && m.UserId == u.Id)).ToListAsync();
+            List<GroupUserResponse> members = await db.Users
+                .Where(u => db.Memberships
+                    .Any(m => m.GroupId == group.Id && m.UserId == u.Id))
+                .OrderBy(u => u.Name)
+                .Select(u => new GroupUserResponse(u.Id, u.Name))
+                .ToListAsync();
 
             GroupDetailsResponse groupDetails = new(group.Id, group.Name, members);
 
