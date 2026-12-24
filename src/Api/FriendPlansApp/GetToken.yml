@@ -1,11 +1,11 @@
 info:
   name: GetToken
   type: http
-  seq: 11
+  seq: 6
 
 http:
   method: POST
-  url: http://localhost:5153/dev/token/2
+  url: http://localhost:5153/dev/token/1
   auth: inherit
 
 settings:

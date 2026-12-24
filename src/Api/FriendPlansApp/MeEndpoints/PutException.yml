@@ -1,11 +1,11 @@
 info:
   name: PutException
   type: http
-  seq: 3
+  seq: 1
 
 http:
   method: PUT
-  url: http://localhost:5153/me/exceptions/2026-12-11
+  url: http://localhost:5153/me/exceptions/2027-01-15
   body:
     type: json
     data: |-

@@ -1,11 +1,11 @@
 info:
-  name: DeleteException
+  name: GetExceptions
   type: http
-  seq: 4
+  seq: 1
 
 http:
-  method: DELETE
-  url: http://localhost:5153/me/exceptions/2026-12-16
+  method: GET
+  url: http://localhost:5153/me/exceptions
   auth: inherit
 
 settings:

@@ -1,7 +1,7 @@
 info:
   name: GetGroups
   type: http
-  seq: 7
+  seq: 2
 
 http:
   method: GET
