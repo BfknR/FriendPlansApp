@@ -1,13 +1,9 @@
 using Infrastructure;
 using Api;
-using Domain;
-using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.IdentityModel.JsonWebTokens;
-using Google.Apis.Auth;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddDbContext<FriendPlansDbContext>(options =>
@@ -50,43 +46,9 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 if (app.Environment.IsDevelopment())
-{
-    app.MapPost("/dev/token/{userId}", (TokenService tokenService, int userId) =>
-    {
-        return Results.Ok(new { token = tokenService.CreateToken(userId) });
-    }).AllowAnonymous();
-}
+    app.MapDevEndpoints();
 
-app.MapPost("/auth/google", async (TokenService tokenService, GoogleLoginRequest request, FriendPlansDbContext db) =>
-{
-    GoogleJsonWebSignature.Payload payload;
-
-    try
-    {
-        payload = await GoogleJsonWebSignature.ValidateAsync(request.IdToken,
-            new GoogleJsonWebSignature.ValidationSettings { Audience = [googleClientId] });
-    }
-    catch (InvalidJwtException)
-    {
-        return Results.Unauthorized();
-    }
-
-    User? user = await db.Users.FirstOrDefaultAsync(u => u.GoogleSub == payload.Subject);
-
-    if (user is null)
-    {
-        user = new User(
-            Id: 0,
-            Name: payload.Name ?? payload.Email,
-            GoogleSub: payload.Subject
-        );
-        db.Users.Add(user);
-        await db.SaveChangesAsync();
-    }
-
-    return Results.Ok(new { token = tokenService.CreateToken(user.Id) });
-}).AllowAnonymous();
-
+app.MapAuthEndpoints(googleClientId);
 app.MapMeEndpoints();
 app.MapGroupEndpoints();
 
