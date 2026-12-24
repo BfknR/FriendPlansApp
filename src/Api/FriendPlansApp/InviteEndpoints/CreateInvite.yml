@@ -5,7 +5,7 @@ info:
 
 http:
   method: POST
-  url: http://localhost:5153/groups/1/invites
+  url: http://localhost:5153/groups/4/invites
   auth: inherit
 
 settings:
