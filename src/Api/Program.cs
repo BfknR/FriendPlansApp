@@ -44,8 +44,16 @@ builder.Services.AddAuthorizationBuilder()
 
 builder.Services.AddSingleton(new TokenService(issuer, audience, signingKey));
 
+builder.Services.AddCors(options =>
+    options.AddDefaultPolicy(policy => policy
+    .WithOrigins("http://localhost:8080")
+    .AllowAnyHeader()
+    .AllowAnyMethod())
+);
+
 var app = builder.Build();
 
+app.UseCors();
 app.UseAuthentication();
 app.UseAuthorization();
 
