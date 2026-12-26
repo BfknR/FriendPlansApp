@@ -6,6 +6,7 @@ import 'group.dart';
 import 'group_details.dart';
 import 'invite_dialog.dart';
 
+/// Closes with true if I left the group.
 class GroupScreen extends StatefulWidget {
   const GroupScreen({super.key, required this.api, required this.group});
 
@@ -22,6 +23,45 @@ class _GroupScreenState extends State<GroupScreen> {
   late final Future<GroupDetails> _details = widget.api.getGroup(
     widget.group.id,
   );
+
+  bool _leaving = false;
+
+  Future<void> _leave({required bool isLastMember}) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('Leave "${widget.group.name}"?'),
+        content: Text(
+          isLastMember
+              ? "You're the only member, so the group will be deleted."
+              : "You'll need an invite to come back.",
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Leave'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _leaving = true);
+    try {
+      await widget.api.leaveGroup(widget.group.id);
+      if (mounted) Navigator.of(context).pop(true);
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _leaving = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text("Couldn't leave the group.\n$error")),
+      );
+    }
+  }
 
   Future<void> _invite() async {
     final copied = await showDialog<bool>(
@@ -50,9 +90,20 @@ class _GroupScreenState extends State<GroupScreen> {
           if (!snapshot.hasData) {
             return const Center(child: CircularProgressIndicator());
           }
+
+          final members = snapshot.data!.members;
           return ListView(
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
-            children: [_buildMembers(snapshot.data!.members)],
+            children: [
+              _buildMembers(members),
+              const SizedBox(height: 12),
+              TextButton(
+                onPressed: _leaving
+                    ? null
+                    : () => _leave(isLastMember: members.length == 1),
+                child: const Text('Leave group'),
+              ),
+            ],
           );
         },
       ),

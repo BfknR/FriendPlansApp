@@ -46,12 +46,16 @@ class _GroupsScreenState extends State<GroupsScreen> {
     });
   }
 
-  void _openGroup(Group group) {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
+  Future<void> _openGroup(Group group) async {
+    final left = await Navigator.of(context).push(
+      MaterialPageRoute<bool>(
         builder: (context) => GroupScreen(api: widget.api, group: group),
       ),
     );
+    if (left != true || !mounted) return;
+    setState(() {
+      _groups = widget.api.getGroups();
+    });
   }
 
   Future<void> _createGroup() async {

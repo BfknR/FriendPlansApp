@@ -104,6 +104,15 @@ class ApiClient {
     _decode(response);
   }
 
+  /// If I'm the last member, the API deletes the group too.
+  Future<void> leaveGroup(int groupId) async {
+    final response = await _http.delete(
+      Uri.parse('$_baseUrl/groups/$groupId/members/me'),
+      headers: _authHeaders,
+    );
+    _checkStatus(response);
+  }
+
   Future<WeekSchedule> getSchedule() async {
     final response = await _http.get(
       Uri.parse('$_baseUrl/me/schedule'),
@@ -125,10 +134,15 @@ class ApiClient {
   Map<String, String> get _authHeaders => {'Authorization': 'Bearer $_token'};
 
   // The http package doesn't throw on 4xx or 5xx, so it's checked here.
-  Object? _decode(http.Response response) {
+  void _checkStatus(http.Response response) {
     if (response.statusCode < 200 || response.statusCode >= 300) {
       throw ApiException(response.statusCode, response.body);
     }
+  }
+
+  // Not for a 204: it has no body to decode.
+  Object? _decode(http.Response response) {
+    _checkStatus(response);
     return jsonDecode(response.body);
   }
 }
