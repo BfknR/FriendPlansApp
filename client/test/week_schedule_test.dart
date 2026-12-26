@@ -74,4 +74,34 @@ void main() {
       expect(paintMonday(free: false).masks[0], 1 << 8);
     });
   });
+
+  group('freeBlocks', () {
+    const empty = WeekSchedule([0, 0, 0, 0, 0, 0, 0]);
+
+    WeekSchedule free(WeekSchedule schedule, int from, int to) =>
+        schedule.paint(
+          fromDay: 0,
+          fromHour: from,
+          toDay: 0,
+          toHour: to - 1,
+          free: true,
+        );
+
+    test('joins consecutive hours and separates the others', () {
+      final schedule = free(free(empty, 10, 14), 16, 20);
+
+      expect(schedule.freeBlocks(0), [
+        (start: 10, end: 14),
+        (start: 16, end: 20),
+      ]);
+    });
+
+    test('includes a block that lasts until midnight', () {
+      expect(free(empty, 17, 24).freeBlocks(0), [(start: 17, end: 24)]);
+    });
+
+    test('is empty for a day with no free hours', () {
+      expect(empty.freeBlocks(0), isEmpty);
+    });
+  });
 }

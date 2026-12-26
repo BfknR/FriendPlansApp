@@ -36,7 +36,7 @@ void main() {
   }
 
   bool canSave(WidgetTester tester) => tester
-      .widget<TextButton>(find.widgetWithText(TextButton, 'Save'))
+      .widget<FilledButton>(find.widgetWithText(FilledButton, 'Save'))
       .enabled;
 
   testWidgets('saves the changes, and only when there are some', (

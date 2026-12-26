@@ -90,9 +90,18 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
       appBar: AppBar(
         title: const Text('My usual week'),
         actions: [
-          TextButton(
-            onPressed: _hasChanges && !_saving ? _save : null,
-            child: const Text('Save'),
+          Padding(
+            padding: const EdgeInsets.only(right: 16),
+            child: FilledButton(
+              onPressed: _hasChanges && !_saving ? _save : null,
+              // Smaller than the app's other main buttons, to fit in the bar.
+              style: FilledButton.styleFrom(
+                minimumSize: const Size(64, 44),
+                textStyle: Theme.of(context).textTheme.titleMedium
+                    ?.copyWith(fontWeight: FontWeight.w800),
+              ),
+              child: const Text('Save'),
+            ),
           ),
         ],
       ),
@@ -113,6 +122,8 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
 
           final schedule = _edited ?? snapshot.data!;
           return SafeArea(
+            // The grid reaches the bottom edge and adds its own space there.
+            bottom: false,
             child: WeekGrid(
               schedule: schedule,
               onChanged: (changed) => setState(() => _edited = changed),

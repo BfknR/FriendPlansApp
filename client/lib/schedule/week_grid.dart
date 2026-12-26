@@ -21,7 +21,7 @@ class WeekGrid extends StatefulWidget {
 class _WeekGridState extends State<WeekGrid> {
   static const _days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
   static const _rowHeight = 52.0;
-  static const _hourWidth = 48.0;
+  static const _hourWidth = 46.0;
   static const _firstVisibleHour = 8;
 
   final _scroll = ScrollController(
@@ -81,26 +81,45 @@ class _WeekGridState extends State<WeekGrid> {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        _buildHeader(),
-        // Only the hours scroll, so the day names are always visible.
-        Expanded(
-          child: SingleChildScrollView(
-            controller: _scroll,
-            child: LayoutBuilder(
-              builder: (context, constraints) => _buildDragArea(
-                width: constraints.maxWidth,
-                child: Column(
-                  children: [
-                    for (var hour = 0; hour < 24; hour++) _buildHour(hour),
-                  ],
+    final colors = Theme.of(context).colorScheme;
+
+    return Container(
+      decoration: BoxDecoration(
+        color: colors.surfaceContainerLowest,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
+      ),
+      padding: const EdgeInsets.only(right: 10),
+      child: Column(
+        children: [
+          _buildHeader(),
+          // Only the hours scroll, so the day names are always visible.
+          Expanded(
+            child: SingleChildScrollView(
+              controller: _scroll,
+              // Room for the bar at the bottom of some phones.
+              padding: EdgeInsets.only(
+                bottom: MediaQuery.paddingOf(context).bottom,
+              ),
+              child: LayoutBuilder(
+                builder: (context, constraints) => _buildDragArea(
+                  width: constraints.maxWidth,
+                  child: Stack(
+                    children: [
+                      Column(
+                        children: [
+                          for (var hour = 0; hour < 24; hour++)
+                            _buildHour(hour),
+                        ],
+                      ),
+                      _buildBlocks(),
+                    ],
+                  ),
                 ),
               ),
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
@@ -126,17 +145,27 @@ class _WeekGridState extends State<WeekGrid> {
 
   Widget _buildHeader() {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
+      padding: const EdgeInsets.only(top: 16, bottom: 10),
       child: Row(
         children: [
           const SizedBox(width: _hourWidth),
-          for (final day in _days) Expanded(child: Center(child: Text(day))),
+          for (final day in _days)
+            Expanded(
+              child: Text(
+                day,
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontWeight: FontWeight.w800),
+              ),
+            ),
         ],
       ),
     );
   }
 
+  /// The hour on the left, and seven empty cells that can be tapped.
   Widget _buildHour(int hour) {
+    final colors = Theme.of(context).colorScheme;
+
     return SizedBox(
       height: _rowHeight,
       child: Row(
@@ -145,27 +174,82 @@ class _WeekGridState extends State<WeekGrid> {
           SizedBox(
             width: _hourWidth,
             child: Text(
-              '${hour.toString().padLeft(2, '0')}:00',
+              hour.toString().padLeft(2, '0'),
               textAlign: TextAlign.center,
+              style: TextStyle(color: colors.onSurfaceVariant),
             ),
           ),
           for (var day = 0; day < 7; day++)
-            Expanded(child: _buildCell(day, hour)),
+            Expanded(
+              child: GestureDetector(
+                key: ValueKey((day, hour)),
+                onTap: () =>
+                    widget.onChanged(widget.schedule.toggle(day, hour)),
+                child: Container(
+                  decoration: BoxDecoration(
+                    border: Border(
+                      top: BorderSide(color: colors.outlineVariant),
+                    ),
+                  ),
+                ),
+              ),
+            ),
         ],
       ),
     );
   }
 
-  Widget _buildCell(int day, int hour) {
-    final colors = Theme.of(context).colorScheme;
-    final isFree = widget.schedule.isFree(day, hour);
+  /// The free hours, drawn on top of the cells.
+  Widget _buildBlocks() {
+    return Positioned.fill(
+      left: _hourWidth,
+      // Taps and drags go through to the cells below.
+      child: IgnorePointer(
+        child: Row(
+          children: [
+            for (var day = 0; day < 7; day++)
+              Expanded(
+                child: Stack(
+                  children: [
+                    for (final block in widget.schedule.freeBlocks(day))
+                      Positioned(
+                        top: block.start * _rowHeight,
+                        height: (block.end - block.start) * _rowHeight,
+                        left: 0,
+                        right: 0,
+                        child: _buildBlock('${block.start}–${block.end}'),
+                      ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
 
-    return GestureDetector(
-      key: ValueKey((day, hour)),
-      onTap: () => widget.onChanged(widget.schedule.toggle(day, hour)),
-      child: Container(
-        margin: const EdgeInsets.all(1),
-        color: isFree ? colors.primary : colors.surfaceContainerHighest,
+  Widget _buildBlock(String label) {
+    final colors = Theme.of(context).colorScheme;
+
+    return Container(
+      margin: const EdgeInsets.all(2),
+      padding: const EdgeInsets.only(top: 8, left: 2, right: 2),
+      alignment: Alignment.topCenter,
+      decoration: BoxDecoration(
+        color: colors.secondary,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      // Shrinks the text on very narrow phones.
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(
+          label,
+          style: TextStyle(
+            color: colors.onSecondary,
+            fontSize: 13,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
       ),
     );
   }

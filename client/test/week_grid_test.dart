@@ -104,4 +104,17 @@ void main() {
 
     expect(schedule.masks, [1 << 9, 0, 0, 0, 0, 0, 0]);
   });
+
+  testWidgets('draws consecutive hours as one block with its times', (
+    tester,
+  ) async {
+    await showGrid(tester, [from9To12, 0, 0, 0, 0, 0, 0]);
+    expect(find.text('9–12'), findsOneWidget);
+
+    // Switching the hour in the middle leaves two blocks.
+    await tester.tap(find.byKey(const ValueKey((0, 10))), warnIfMissed: false);
+    await tester.pump();
+    expect(find.text('9–10'), findsOneWidget);
+    expect(find.text('11–12'), findsOneWidget);
+  });
 }
