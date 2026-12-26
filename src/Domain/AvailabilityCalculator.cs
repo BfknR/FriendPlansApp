@@ -18,6 +18,27 @@ public static class AvailabilityCalculator
         return counts;
     }
 
+    public static List<int[]> CountFreeForWeek(List<WeeklySchedule> schedules, DateOnly weekStart)
+    {
+        List<int[]> week = [];
+
+        for (int i = 0; i < 7; i++)
+        {
+            DateOnly date = weekStart.AddDays(i);
+
+            List<DayAvailability> availabilities = [];
+
+            foreach (WeeklySchedule schedule in schedules)
+                availabilities.Add(schedule.ForDate(date));
+
+            int[] counts = CountFree(availabilities);
+
+            week.Add(counts);
+        }
+
+        return week;
+    }
+
     public static List<TimeWindow> FindBestWindows(List<WeeklySchedule> schedules, DateOnly weekStart, int minFree)
     {
         List<TimeWindow> windows = [];
