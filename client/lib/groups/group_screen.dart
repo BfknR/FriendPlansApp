@@ -1,0 +1,95 @@
+import 'package:flutter/material.dart';
+
+import '../api/api_client.dart';
+import '../theme.dart';
+import 'group.dart';
+import 'group_details.dart';
+
+class GroupScreen extends StatefulWidget {
+  const GroupScreen({super.key, required this.api, required this.group});
+
+  final ApiClient api;
+
+  /// From the list, so the name shows while the members load.
+  final Group group;
+
+  @override
+  State<GroupScreen> createState() => _GroupScreenState();
+}
+
+class _GroupScreenState extends State<GroupScreen> {
+  late final Future<GroupDetails> _details = widget.api.getGroup(
+    widget.group.id,
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text(widget.group.name)),
+      body: FutureBuilder<GroupDetails>(
+        future: _details,
+        builder: (context, snapshot) {
+          if (snapshot.hasError) {
+            return Padding(
+              padding: const EdgeInsets.all(20),
+              child: Text("Couldn't load the group.\n${snapshot.error}"),
+            );
+          }
+          if (!snapshot.hasData) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          return ListView(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+            children: [_buildMembers(snapshot.data!.members)],
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildMembers(List<Member> members) {
+    final theme = Theme.of(context);
+
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(24),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 14,
+        children: [
+          Text(
+            'Members',
+            style: theme.appBarTheme.titleTextStyle?.copyWith(fontSize: 20),
+          ),
+          for (final member in members) _buildMember(member),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMember(Member member) {
+    final colors = Theme.of(context).colorScheme;
+
+    return Row(
+      spacing: 12,
+      children: [
+        CircleAvatar(
+          backgroundColor: groupColors[member.id % groupColors.length],
+          foregroundColor: colors.onSurface,
+          child: ExcludeSemantics(
+            child: Text(
+              member.name.characters.take(1).toString().toUpperCase(),
+              style: const TextStyle(fontWeight: FontWeight.w800),
+            ),
+          ),
+        ),
+        Expanded(
+          child: Text(member.name, style: const TextStyle(fontSize: 16)),
+        ),
+      ],
+    );
+  }
+}

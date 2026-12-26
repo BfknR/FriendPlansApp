@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 import '../groups/group.dart';
+import '../groups/group_details.dart';
 import '../schedule/week_schedule.dart';
 
 /// The API answered, but not with a success status.
@@ -61,6 +62,15 @@ class ApiClient {
     return [
       for (final item in json) Group.fromJson(item as Map<String, dynamic>),
     ];
+  }
+
+  Future<GroupDetails> getGroup(int id) async {
+    final response = await _http.get(
+      Uri.parse('$_baseUrl/groups/$id'),
+      headers: _authHeaders,
+    );
+    final json = _decode(response) as Map<String, dynamic>;
+    return GroupDetails.fromJson(json);
   }
 
   /// Creates a group with me as its only member, and returns it.

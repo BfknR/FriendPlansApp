@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:friend_plans/api/api_client.dart';
+import 'package:friend_plans/groups/group_screen.dart';
 import 'package:friend_plans/main.dart';
 import 'package:friend_plans/schedule/my_week_card.dart';
 import 'package:friend_plans/schedule/week_grid.dart';
@@ -120,5 +121,34 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(card().schedule!.isFree(0, 9), isTrue);
+  });
+
+  testWidgets('tapping a group opens it with its members', (tester) async {
+    await logIn(
+      tester,
+      MockClient(
+        (request) async => switch (request.url.path) {
+          '/dev/token/1' => http.Response('{"token":"abc"}', 200),
+          '/groups' => http.Response(
+            '[{"id":2,"name":"Climbing","memberCount":2},'
+            '{"id":7,"name":"Football","memberCount":2}]',
+            200,
+          ),
+          '/groups/7' => http.Response(
+            '{"id":7,"name":"Football","members":['
+            '{"id":1,"name":"Ana"},{"id":2,"name":"Marc"}]}',
+            200,
+          ),
+          _ => http.Response('', 404),
+        },
+      ),
+    );
+
+    await tester.tap(find.text('Football'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(GroupScreen), findsOneWidget);
+    expect(find.text('Ana'), findsOneWidget);
+    expect(find.text('Marc'), findsOneWidget);
   });
 }

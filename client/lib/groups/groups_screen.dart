@@ -6,6 +6,7 @@ import '../schedule/schedule_screen.dart';
 import '../schedule/week_schedule.dart';
 import 'group.dart';
 import 'group_card.dart';
+import 'group_screen.dart';
 import 'new_group_dialog.dart';
 
 class GroupsScreen extends StatefulWidget {
@@ -42,6 +43,14 @@ class _GroupsScreenState extends State<GroupsScreen> {
     setState(() {
       _schedule = widget.api.getSchedule();
     });
+  }
+
+  void _openGroup(Group group) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (context) => GroupScreen(api: widget.api, group: group),
+      ),
+    );
   }
 
   Future<void> _createGroup() async {
@@ -115,7 +124,10 @@ class _GroupsScreenState extends State<GroupsScreen> {
         }
         return Column(
           spacing: 10,
-          children: [for (final group in groups) GroupCard(group: group)],
+          children: [
+            for (final group in groups)
+              GroupCard(group: group, onTap: () => _openGroup(group)),
+          ],
         );
       },
     );

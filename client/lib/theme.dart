@@ -7,7 +7,7 @@ const _yellow = Color(0xFFFFC94D);
 const _peach = Color(0xFFFFE6DB);
 const _line = Color(0xFFF8E6DF);
 
-/// One for each group. The dark text can be read on all of them.
+/// For the initials of groups and people, chosen by id. The dark text can be read on all of them.
 const groupColors = [_yellow, _coral, Color(0xFFA9DBC9), Color(0xFFE3B7EA)];
 
 const _titleFont = 'Fredoka';

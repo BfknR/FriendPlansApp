@@ -26,4 +26,23 @@ void main() {
     expect(group.name, 'Climbing');
     expect(group.memberCount, 1);
   });
+
+  test('reads a group with its members', () async {
+    final api = ApiClient(
+      baseUrl: 'http://test',
+      httpClient: MockClient((request) async {
+        expect(request.url.path, '/groups/7');
+        return http.Response(
+          '{"id":7,"name":"Climbing","members":['
+          '{"id":1,"name":"Ana"},{"id":2,"name":"Marc"}]}',
+          200,
+        );
+      }),
+    );
+
+    final group = await api.getGroup(7);
+
+    expect(group.name, 'Climbing');
+    expect([for (final member in group.members) member.name], ['Ana', 'Marc']);
+  });
 }
