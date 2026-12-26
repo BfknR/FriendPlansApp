@@ -13,6 +13,9 @@ public static class GroupEndpoints
         {
             int currentUserId = user.GetUserId();
 
+            if (!request.IsValid())
+                return Results.BadRequest("Group name can't be empty.");
+
             await using var transaction = await db.Database.BeginTransactionAsync();
 
             Group group = new(Id: 0, Name: request.Name);
