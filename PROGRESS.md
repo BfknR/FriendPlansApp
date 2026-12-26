@@ -1,7 +1,7 @@
 # Progress
 
 ## Current
-Weeks 7-8, the Flutter client: steps 1 (login and group list) and 2 (schedule editor) of 7 are done, and the app has its own look. Next: step 3, groups
+Weeks 7-8, the Flutter client: steps 1 (login and group list), 2 (schedule editor) and 3 (groups) of 7 are done, and the app has its own look. Next: step 4, the availability response (backend)
 
 ## Done
 - Project defined (see Obsidian: 06 - Projects/Friend Plans App)
@@ -94,12 +94,14 @@ Weeks 7-8, the Flutter client: steps 1 (login and group list) and 2 (schedule ed
   `client/assets/fonts`. The grid draws consecutive free hours as one block (`freeBlocks`), and the groups screen has a card per
   group and a preview of my week that opens the editor
 - `GET /groups` and `POST /groups` return `GroupResponse` (id, name and `memberCount`), counted in the same SQL query
-- 27 client tests with a fake server (`flutter test`, from `client/`)
+- Groups in the client: create one, open it and see its members, invite (copies a message with the code), join by pasting the
+  message or only the code (`findInviteCode`), and leave (warns the last member that the group is deleted). The whole flow works
+  in Chrome against the local API with two users
+- `POST /groups` answers `400` if the name is missing, empty or only spaces (`CreateGroupRequest.IsValid`)
+- 46 client tests with a fake server (`flutter test`, from `client/`)
 
 ## Next
 Weeks 7-8, Flutter client against the local API (Claude writes the client in small pieces, I write the backend with hints):
-- Step 3, in four pieces: create a group ("New group" button), open a group and see its members, invite (create the link and copy
-  it), join by pasting an invite's code and leave. A link that opens the app needs a real web address, so it waits for week 9
 - Step 4 (backend, me): the availability response needs the free count per hour (7x24) and who hasn't filled in their schedule.
   `CountFree` already works out the counts, but `FindBestWindows` doesn't return them
 - Step 5: heatmap and best slots
@@ -123,6 +125,8 @@ Weeks 7-8, Flutter client against the local API (Claude writes the client in sma
   check before either one saves (the primary key prevents a duplicate)
 - If the last two members leave at the same moment, each can see the other as still there, and the group stays with no members
 - An invite can't be cancelled: a leaked link works until it expires
+- Each press of Invite saves a new row in `invites`, and expired ones are never deleted
+- The invite message has a code to paste. Replace it with a real link after the deploy (week 9)
 - The endpoints have no automated tests, only manual ones in Bruno (`tests/Api.Tests` is planned but doesn't exist)
 - The Bruno `MeEndpoints` requests all have `seq: 1`, so the runner's order isn't fixed
 - Two first logins at the same moment for the same Google account would both try to insert, and the second gets a `500`
@@ -161,3 +165,4 @@ Weeks 7-8, Flutter client against the local API (Claude writes the client in sma
 - 2026-12-24: Split `Program.cs` and built the invite links, in hints mode. Topics: endpoint files with extension methods on `IEndpointRouteBuilder`, comments explain why and not what, folders by feature, `git mv` in its own commit, response records instead of database entities (`Select` into a record only reads the columns it needs), sharing one object through dependency injection (`AddSingleton`, asked for as a parameter), `RandomNumberGenerator` for secrets, expiration dates in UTC, cascade deletes, `FirstAsync` vs `FirstOrDefaultAsync`, idempotent requests and why they make retries safe. To remember: one `SaveChangesAsync` is already all or nothing, two that must succeed together need a transaction; a `204` from an idempotent delete doesn't prove anything was deleted, so check the table (it happened twice today); say date comparisons out loud (`ExpiresAt > UtcNow` rejected the valid invites).
 - 2026-12-26: Started the Flutter client, steps 1 and 2. I wrote the CORS setup in hints mode, Claude wrote the client. Topics: same-origin policy (the browser hides the answer, the server still handles the request), CORS as the server's exception to it, preflight (`OPTIONS`, sent first for `PUT`/`DELETE`, an `Authorization` header or a JSON body, and never with the token), middleware order, why Bruno and the phone apps don't need CORS and why it doesn't replace the login, `10.0.2.2` in the Android emulator. Flutter: widgets, `setState` and `build()`, `Future` and `FutureBuilder`, `mounted`, `fromJson`/`toJson`, `Navigator` (`push`/`pop`), data goes down and events go up, `^` to switch a bit, changed copies instead of changing the original. Also looked for a calendar package on pub.dev: none fits a free/busy week without dates. To remember: `==` on a normal Dart class compares objects, not their contents (the unsaved changes warning appeared with nothing changed); Claude has to go in small pieces so I don't lose ownership of the client.
 - 2026-12-26 (second session): Visuals. Claude made three mockups and wrote the theme, the new grid and the groups screen in small pieces; I added `memberCount` to `GET /groups` and `POST /groups` in hints mode. Topics: `Count` inside a `Select` becomes one SQL query (loading the groups and counting in a loop would be 10 + 1 queries for 10 groups), returning the same shape from `POST` and `GET`, removing `using` lines the editor adds. Flutter: `ThemeData` and colours by job (`primary`, `surface`...), so changing a colour only touches `theme.dart`, `Stack` for layers, `IgnorePointer` (like turning off Raycast Target), `StatelessWidget` vs `StatefulWidget`, `await` on `push` to reload when coming back. Also: `freeBlocks` is the same algorithm as my `FindWindows`, including the block still open at the end of the day.
+- 2026-12-26 (third session): Client step 3, groups. Claude wrote the client in small pieces; I added the name check to `POST /groups` in hints mode. Topics: validating in the app (to help the user) and in the API (to protect the data), checking before starting a transaction, one class per response (`Group` and `GroupDetails`), a list inside a JSON object, dates as text in JSON and in UTC (`toLocal()` to show them), `Clipboard`, regular expressions to find the code, `204` has no body to decode, dialogs and screens that give a result back with `pop(value)`. To remember: a `POST` inside `build()` would create data again on every redraw.
