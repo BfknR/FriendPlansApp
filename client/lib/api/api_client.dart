@@ -63,6 +63,17 @@ class ApiClient {
     ];
   }
 
+  /// Creates a group with me as its only member, and returns it.
+  Future<Group> createGroup(String name) async {
+    final response = await _http.post(
+      Uri.parse('$_baseUrl/groups'),
+      headers: {..._authHeaders, 'Content-Type': 'application/json'},
+      body: jsonEncode({'name': name}),
+    );
+    final json = _decode(response) as Map<String, dynamic>;
+    return Group.fromJson(json);
+  }
+
   Future<WeekSchedule> getSchedule() async {
     final response = await _http.get(
       Uri.parse('$_baseUrl/me/schedule'),

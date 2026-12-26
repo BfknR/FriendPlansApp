@@ -6,6 +6,7 @@ import '../schedule/schedule_screen.dart';
 import '../schedule/week_schedule.dart';
 import 'group.dart';
 import 'group_card.dart';
+import 'new_group_dialog.dart';
 
 class GroupsScreen extends StatefulWidget {
   const GroupsScreen({super.key, required this.api, required this.onLogOut});
@@ -43,6 +44,18 @@ class _GroupsScreenState extends State<GroupsScreen> {
     });
   }
 
+  Future<void> _createGroup() async {
+    final group = await showDialog<Group>(
+      context: context,
+      builder: (context) => NewGroupDialog(api: widget.api),
+    );
+    // Null if it was cancelled.
+    if (group == null || !mounted) return;
+    setState(() {
+      _groups = widget.api.getGroups();
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -72,6 +85,15 @@ class _GroupsScreenState extends State<GroupsScreen> {
           const SizedBox(height: 20),
           _buildGroups(),
         ],
+      ),
+      // Always visible, below the list.
+      bottomNavigationBar: SafeArea(
+        minimum: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+        child: FilledButton.icon(
+          onPressed: _createGroup,
+          icon: const Icon(Icons.add),
+          label: const Text('New group'),
+        ),
       ),
     );
   }
