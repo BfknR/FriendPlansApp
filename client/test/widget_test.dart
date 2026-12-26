@@ -1,7 +1,8 @@
-import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:friend_plans/api/api_client.dart';
 import 'package:friend_plans/main.dart';
+import 'package:friend_plans/schedule/my_week_card.dart';
 import 'package:friend_plans/schedule/week_grid.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -21,8 +22,9 @@ void main() {
         if (request.method == 'POST' && request.url.path == '/dev/token/1') {
           return http.Response('{"token":"abc"}', 200);
         }
-        expect(request.url.path, '/groups');
         expect(request.headers['Authorization'], 'Bearer abc');
+        if (request.url.path == '/me/schedule') return http.Response('', 500);
+        expect(request.url.path, '/groups');
         return http.Response(
           '[{"id":2,"name":"Climbing","memberCount":6}]',
           200,
@@ -73,7 +75,7 @@ void main() {
       ),
     );
 
-    await tester.tap(find.byTooltip('My usual week'));
+    await tester.tap(find.text('My usual week'));
     await tester.pumpAndSettle();
 
     WeekGrid grid() => tester.widget<WeekGrid>(find.byType(WeekGrid));
@@ -88,5 +90,35 @@ void main() {
     await tester.tap(find.byKey(const ValueKey((0, 9))));
     await tester.pump();
     expect(grid().schedule.isFree(0, 9), isFalse);
+  });
+
+  testWidgets('the week card shows the changes after saving', (tester) async {
+    var saved =
+        '{"userId":1,"monday":0,"tuesday":0,"wednesday":0,"thursday":0,'
+        '"friday":0,"saturday":0,"sunday":0}';
+    await logIn(
+      tester,
+      MockClient((request) async {
+        if (request.method == 'PUT') saved = request.body;
+        return switch (request.url.path) {
+          '/dev/token/1' => http.Response('{"token":"abc"}', 200),
+          '/groups' => http.Response('[]', 200),
+          _ => http.Response(saved, 200),
+        };
+      }),
+    );
+    MyWeekCard card() => tester.widget<MyWeekCard>(find.byType(MyWeekCard));
+    expect(card().schedule!.isFree(0, 9), isFalse);
+
+    await tester.tap(find.text('My usual week'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey((0, 9))));
+    await tester.pump();
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+
+    expect(card().schedule!.isFree(0, 9), isTrue);
   });
 }
