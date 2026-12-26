@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'api/api_client.dart';
 import 'auth/dev_login_screen.dart';
 import 'groups/groups_screen.dart';
+import 'theme.dart';
 
 void main() => runApp(FriendPlansApp(api: ApiClient()));
 
@@ -28,11 +29,7 @@ class _FriendPlansAppState extends State<FriendPlansApp> {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Friend Plans',
-      theme: ThemeData(colorSchemeSeed: Colors.teal),
-      darkTheme: ThemeData(
-        colorSchemeSeed: Colors.teal,
-        brightness: Brightness.dark,
-      ),
+      theme: warmTheme,
       home: _loggedIn
           ? GroupsScreen(api: widget.api, onLogOut: _logOut)
           : DevLoginScreen(
