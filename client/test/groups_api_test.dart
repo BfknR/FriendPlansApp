@@ -45,4 +45,26 @@ void main() {
     expect(group.name, 'Climbing');
     expect([for (final member in group.members) member.name], ['Ana', 'Marc']);
   });
+
+  test('creates an invite and reads its code and expiry date', () async {
+    final api = ApiClient(
+      baseUrl: 'http://test',
+      httpClient: MockClient((request) async {
+        expect(request.method, 'POST');
+        expect(request.url.path, '/groups/7/invites');
+        // .NET writes seven decimals in the seconds.
+        return http.Response(
+          '{"token":"3F9A","expiresAt":"2027-01-02T10:30:00.1234567Z"}',
+          201,
+        );
+      }),
+    );
+
+    final invite = await api.createInvite(7);
+
+    expect(invite.code, '3F9A');
+    expect(invite.expiresAt.isUtc, isTrue);
+    expect(invite.expiresAt.day, 2);
+    expect(invite.expiresAt.hour, 10);
+  });
 }

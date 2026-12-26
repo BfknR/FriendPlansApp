@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 
 import '../groups/group.dart';
 import '../groups/group_details.dart';
+import '../groups/invite.dart';
 import '../schedule/week_schedule.dart';
 
 /// The API answered, but not with a success status.
@@ -82,6 +83,15 @@ class ApiClient {
     );
     final json = _decode(response) as Map<String, dynamic>;
     return Group.fromJson(json);
+  }
+
+  Future<Invite> createInvite(int groupId) async {
+    final response = await _http.post(
+      Uri.parse('$_baseUrl/groups/$groupId/invites'),
+      headers: _authHeaders,
+    );
+    final json = _decode(response) as Map<String, dynamic>;
+    return Invite.fromJson(json);
   }
 
   Future<WeekSchedule> getSchedule() async {

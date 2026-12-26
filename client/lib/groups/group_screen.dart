@@ -4,6 +4,7 @@ import '../api/api_client.dart';
 import '../theme.dart';
 import 'group.dart';
 import 'group_details.dart';
+import 'invite_dialog.dart';
 
 class GroupScreen extends StatefulWidget {
   const GroupScreen({super.key, required this.api, required this.group});
@@ -21,6 +22,17 @@ class _GroupScreenState extends State<GroupScreen> {
   late final Future<GroupDetails> _details = widget.api.getGroup(
     widget.group.id,
   );
+
+  Future<void> _invite() async {
+    final copied = await showDialog<bool>(
+      context: context,
+      builder: (context) => InviteDialog(api: widget.api, group: widget.group),
+    );
+    if (copied != true || !mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Copied. Now paste it in your chat.')),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -43,6 +55,14 @@ class _GroupScreenState extends State<GroupScreen> {
             children: [_buildMembers(snapshot.data!.members)],
           );
         },
+      ),
+      bottomNavigationBar: SafeArea(
+        minimum: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+        child: FilledButton.icon(
+          onPressed: _invite,
+          icon: const Icon(Icons.person_add),
+          label: const Text('Invite'),
+        ),
       ),
     );
   }
