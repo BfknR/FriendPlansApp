@@ -1,13 +1,18 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
 import 'week_schedule.dart';
 
 /// Draws a week: one column per day, one row per hour.
+/// Tap an hour to switch it, or drag to paint a block. With a finger, hold
+/// first: a normal drag scrolls.
 class WeekGrid extends StatefulWidget {
-  const WeekGrid({super.key, required this.schedule, required this.onTapHour});
+  const WeekGrid({super.key, required this.schedule, required this.onChanged});
 
   final WeekSchedule schedule;
-  final void Function(int day, int hour) onTapHour;
+
+  /// Called with the new schedule after each tap and during a drag.
+  final void Function(WeekSchedule schedule) onChanged;
 
   @override
   State<WeekGrid> createState() => _WeekGridState();
@@ -22,6 +27,51 @@ class _WeekGridState extends State<WeekGrid> {
   final _scroll = ScrollController(
     initialScrollOffset: _firstVisibleHour * _rowHeight,
   );
+
+  // The cell where the drag started, and the schedule at that moment.
+  // Null if the drag didn't start on a cell.
+  ({int day, int hour})? _dragStart;
+  late WeekSchedule _beforeDrag;
+
+  void _startDrag(Offset finger, double width) {
+    // The hours on the left aren't cells.
+    if (finger.dx < _hourWidth) {
+      _dragStart = null;
+      return;
+    }
+    _dragStart = _cellAt(finger, width);
+    _beforeDrag = widget.schedule;
+    _paintTo(finger, width);
+  }
+
+  void _paintTo(Offset finger, double width) {
+    final start = _dragStart;
+    if (start == null) return;
+
+    final end = _cellAt(finger, width);
+    widget.onChanged(
+      _beforeDrag.paint(
+        fromDay: start.day,
+        fromHour: start.hour,
+        toDay: end.day,
+        toHour: end.hour,
+        free: !_beforeDrag.isFree(start.day, start.hour),
+      ),
+    );
+  }
+
+  /// The cell under the finger, or the closest visible one if it's outside.
+  ({int day, int hour}) _cellAt(Offset finger, double width) {
+    final top = _scroll.offset;
+    final bottom = top + _scroll.position.viewportDimension - 1;
+    final y = finger.dy.clamp(top, bottom);
+
+    final dayWidth = (width - _hourWidth) / 7;
+    return (
+      day: ((finger.dx - _hourWidth) / dayWidth).floor().clamp(0, 6),
+      hour: (y / _rowHeight).floor().clamp(0, 23),
+    );
+  }
 
   @override
   void dispose() {
@@ -38,14 +88,39 @@ class _WeekGridState extends State<WeekGrid> {
         Expanded(
           child: SingleChildScrollView(
             controller: _scroll,
-            child: Column(
-              children: [
-                for (var hour = 0; hour < 24; hour++) _buildHour(hour),
-              ],
+            child: LayoutBuilder(
+              builder: (context, constraints) => _buildDragArea(
+                width: constraints.maxWidth,
+                child: Column(
+                  children: [
+                    for (var hour = 0; hour < 24; hour++) _buildHour(hour),
+                  ],
+                ),
+              ),
             ),
           ),
         ),
       ],
+    );
+  }
+
+  Widget _buildDragArea({required double width, required Widget child}) {
+    const mouse = {PointerDeviceKind.mouse};
+
+    return GestureDetector(
+      supportedDevices: PointerDeviceKind.values.toSet().difference(mouse),
+      onLongPressStart: (details) => _startDrag(details.localPosition, width),
+      onLongPressMoveUpdate: (details) =>
+          _paintTo(details.localPosition, width),
+      // A mouse scrolls with its wheel, so it can paint without holding.
+      child: GestureDetector(
+        supportedDevices: mouse,
+        // Start on the cell that was pressed, not where the drag was noticed.
+        dragStartBehavior: DragStartBehavior.down,
+        onPanStart: (details) => _startDrag(details.localPosition, width),
+        onPanUpdate: (details) => _paintTo(details.localPosition, width),
+        child: child,
+      ),
     );
   }
 
@@ -87,7 +162,7 @@ class _WeekGridState extends State<WeekGrid> {
 
     return GestureDetector(
       key: ValueKey((day, hour)),
-      onTap: () => widget.onTapHour(day, hour),
+      onTap: () => widget.onChanged(widget.schedule.toggle(day, hour)),
       child: Container(
         margin: const EdgeInsets.all(1),
         color: isFree ? colors.primary : colors.surfaceContainerHighest,

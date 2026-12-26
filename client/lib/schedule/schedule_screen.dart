@@ -115,8 +115,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
           return SafeArea(
             child: WeekGrid(
               schedule: schedule,
-              onTapHour: (day, hour) =>
-                  setState(() => _edited = schedule.toggle(day, hour)),
+              onChanged: (changed) => setState(() => _edited = changed),
             ),
           );
         },

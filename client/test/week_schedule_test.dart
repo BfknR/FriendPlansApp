@@ -23,4 +23,55 @@ void main() {
     expect(before.isFree(4, 19), isTrue);
     expect(after.toggle(4, 19).masks, before.masks);
   });
+
+  group('paint', () {
+    const empty = WeekSchedule([0, 0, 0, 0, 0, 0, 0]);
+    const from18To21 = 1 << 18 | 1 << 19 | 1 << 20 | 1 << 21;
+
+    test('sets the same hours on every day of the block', () {
+      final painted = empty.paint(
+        fromDay: 0,
+        fromHour: 18,
+        toDay: 4,
+        toHour: 21,
+        free: true,
+      );
+
+      expect(painted.masks, [
+        from18To21,
+        from18To21,
+        from18To21,
+        from18To21,
+        from18To21,
+        0,
+        0,
+      ]);
+    });
+
+    test('works in any direction', () {
+      final painted = empty.paint(
+        fromDay: 1,
+        fromHour: 21,
+        toDay: 0,
+        toHour: 18,
+        free: true,
+      );
+
+      expect(painted.masks, [from18To21, from18To21, 0, 0, 0, 0, 0]);
+    });
+
+    test('leaves hours alone if they already have that value', () {
+      const schedule = WeekSchedule([1 << 19 | 1 << 8, 0, 0, 0, 0, 0, 0]);
+      WeekSchedule paintMonday({required bool free}) => schedule.paint(
+        fromDay: 0,
+        fromHour: 18,
+        toDay: 0,
+        toHour: 21,
+        free: free,
+      );
+
+      expect(paintMonday(free: true).masks[0], from18To21 | 1 << 8);
+      expect(paintMonday(free: false).masks[0], 1 << 8);
+    });
+  });
 }

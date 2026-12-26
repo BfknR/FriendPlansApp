@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/foundation.dart';
 
 /// My usual week: one number per day, with one bit per hour.
@@ -29,6 +31,28 @@ class WeekSchedule {
   WeekSchedule toggle(int day, int hour) {
     final newMasks = [...masks];
     newMasks[day] ^= 1 << hour;
+    return WeekSchedule(newMasks);
+  }
+
+  /// A copy with a block of hours set to free or busy. The block goes from one
+  /// corner to the opposite one, both included, in any direction.
+  WeekSchedule paint({
+    required int fromDay,
+    required int fromHour,
+    required int toDay,
+    required int toHour,
+    required bool free,
+  }) {
+    final newMasks = [...masks];
+    for (var day = min(fromDay, toDay); day <= max(fromDay, toDay); day++) {
+      for (
+        var hour = min(fromHour, toHour);
+        hour <= max(fromHour, toHour);
+        hour++
+      ) {
+        if (isFree(day, hour) != free) newMasks[day] ^= 1 << hour;
+      }
+    }
     return WeekSchedule(newMasks);
   }
 
