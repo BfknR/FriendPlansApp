@@ -1,7 +1,7 @@
 # Progress
 
 ## Current
-Week 6 done: auth, `Program.cs` split, invite links and leaving a group. Next: weeks 7-8, the Flutter client
+Weeks 7-8, the Flutter client: steps 1 (login and group list) and 2 (schedule editor) of 7 are done. Next: step 3, groups
 
 ## Done
 - Project defined (see Obsidian: 06 - Projects/Friend Plans App)
@@ -82,9 +82,23 @@ Week 6 done: auth, `Program.cs` split, invite links and leaving a group. Next: w
   They replace `POST /groups/{groupId}/members`, which is gone
 - `DELETE /groups/{groupId}/members/me`: leaves a group (`204` even if I wasn't in it); when the last member leaves, the group
   is deleted, and its invites with it
+- CORS in `Program.cs`: `AddCors` with a default policy for `http://localhost:8080`, and `UseCors` before `UseAuthentication`,
+  so preflights (which carry no token) get an answer instead of a `401`
+- `client/`: Flutter app for Android, iOS and web, written by Claude and explained piece by piece. App ID
+  `dev.ajproductions.friend_plans` (`dev.ajproductions.friendPlans` on iOS). `ApiClient` is the only class that knows about URLs,
+  the token and JSON. Login with the dev token (temporary) and the list of my groups
+- Schedule editor in the client: loads and saves `/me/schedule`, 7 days by 24 hours opening at 08:00, tap to switch an hour,
+  drag to paint a block (a finger has to hold first, a mouse doesn't), Save button, and a warning when leaving with unsaved changes
+- 22 client tests with a fake server (`flutter test`, from `client/`)
 
 ## Next
-- Weeks 7-8: Flutter client (schedule editor, groups, heatmap, WhatsApp share) against the local API
+Weeks 7-8, Flutter client against the local API (Claude writes the client in small pieces, I write the backend with hints):
+- Step 3: create a group, invite with a link, join and leave
+- Step 4 (backend, me): the availability response needs the free count per hour (7x24) and who hasn't filled in their schedule.
+  `CountFree` already works out the counts, but `FindBestWindows` doesn't return them
+- Step 5: heatmap and best slots
+- Step 6: Google sign-in on each platform (backend, me: `Audience` with every client ID)
+- Step 7: share to WhatsApp as an image
 
 ## Open problems / questions
 - "Today" in `GET /me/exceptions` is the server's date; it should use the group's timezone once deployed
@@ -109,6 +123,11 @@ Week 6 done: auth, `Program.cs` split, invite links and leaving a group. Next: w
   from the unique index (no duplicate, but an ugly error)
 - The Flutter apps (Android, iOS, web) will each have their own Google client ID: `Audience` needs all of them
 - `01_movies.sql` can no longer be rerun on its own: `boxoffice` references `movies`, so drop `boxoffice` first (drop in reverse dependency order)
+- The CORS origin (`http://localhost:8080`) is hardcoded: move it to configuration before deploying (week 9)
+- The client has only been run in Chrome, not on Android or iOS. A real phone also needs the API to listen on the network,
+  not only on `localhost`
+- The schedule grid doesn't scroll while painting, so a block can only include the hours on screen
+- Closing or reloading the browser tab loses unsaved schedule changes without a warning
 
 ## Session log
 <!-- One line per session: date, what you did -->
@@ -132,3 +151,4 @@ Week 6 done: auth, `Program.cs` split, invite links and leaving a group. Next: w
 - 2026-12-23 (second session): Built JWT auth step 1 in hints mode. Topics: transitive dependencies and pinning a patched version (NuGet vulnerability warning, prerelease vs stable), uninstalling old .NET versions, user-secrets, reading configuration with `builder.Configuration["Section:Key"]`, fail fast with `?? throw`, base64 back to bytes, object initializers, `AddAuthorizationBuilder().SetFallbackPolicy`, a dev-only endpoint with `IsDevelopment()`, creating a token with `SecurityTokenDescriptor` + `JsonWebTokenHandler`, claims and `ClaimsPrincipal`, `MapInboundClaims`, extension methods, Bruno environments with secret variables. To remember: a token pasted with its quotes gives `401`; with the fallback policy an unknown route gives `401` without a token and `404` with one; expiry has 5 minutes of tolerance by default (`ClockSkew`); the middleware checks "logged in", the endpoint checks "can this user see this thing".
 - 2026-12-23 (third session): Google sign-in. Topics: Google Cloud project, client ID vs client secret (the ID is public, the server never needs the secret), test users while the app is in testing, OAuth Playground with my own credentials, scopes (`openid` gives the ID token), checking a token on jwt.io, `Google.Apis.Auth` (`ValidateAsync` checks signature, `iss`, `exp`, and `aud` through `Audience`), a nullable column for existing rows, unique index with many NULLs, local functions to share code in `Program.cs`, find or create. To remember: a Google ID token has my name and email, so it goes in a secret Bruno variable, never in a committed file; never copy a placeholder literally (a `<your googleSub>` UPDATE created a second me as user 3, fixed with `\gset` + delete + update in a transaction); the unique index is the last line of defense when code has bugs.
 - 2026-12-24: Split `Program.cs` and built the invite links, in hints mode. Topics: endpoint files with extension methods on `IEndpointRouteBuilder`, comments explain why and not what, folders by feature, `git mv` in its own commit, response records instead of database entities (`Select` into a record only reads the columns it needs), sharing one object through dependency injection (`AddSingleton`, asked for as a parameter), `RandomNumberGenerator` for secrets, expiration dates in UTC, cascade deletes, `FirstAsync` vs `FirstOrDefaultAsync`, idempotent requests and why they make retries safe. To remember: one `SaveChangesAsync` is already all or nothing, two that must succeed together need a transaction; a `204` from an idempotent delete doesn't prove anything was deleted, so check the table (it happened twice today); say date comparisons out loud (`ExpiresAt > UtcNow` rejected the valid invites).
+- 2026-12-26: Started the Flutter client, steps 1 and 2. I wrote the CORS setup in hints mode, Claude wrote the client. Topics: same-origin policy (the browser hides the answer, the server still handles the request), CORS as the server's exception to it, preflight (`OPTIONS`, sent first for `PUT`/`DELETE`, an `Authorization` header or a JSON body, and never with the token), middleware order, why Bruno and the phone apps don't need CORS and why it doesn't replace the login, `10.0.2.2` in the Android emulator. Flutter: widgets, `setState` and `build()`, `Future` and `FutureBuilder`, `mounted`, `fromJson`/`toJson`, `Navigator` (`push`/`pop`), data goes down and events go up, `^` to switch a bit, changed copies instead of changing the original. Also looked for a calendar package on pub.dev: none fits a free/busy week without dates. To remember: `==` on a normal Dart class compares objects, not their contents (the unsaved changes warning appeared with nothing changed); Claude has to go in small pieces so I don't lose ownership of the client.
