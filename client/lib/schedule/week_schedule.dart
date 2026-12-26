@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 /// My usual week: one number per day, with one bit per hour.
 /// Bit 0 is 00:00-01:00. 1 means free, 0 means busy.
 class WeekSchedule {
@@ -29,6 +31,8 @@ class WeekSchedule {
     newMasks[day] ^= 1 << hour;
     return WeekSchedule(newMasks);
   }
+
+  bool hasSameHoursAs(WeekSchedule other) => listEquals(masks, other.masks);
 
   Map<String, dynamic> toJson() => {
     for (var i = 0; i < 7; i++) _dayNames[i]: masks[i],

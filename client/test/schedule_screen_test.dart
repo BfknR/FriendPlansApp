@@ -129,6 +129,18 @@ void main() {
       expect(find.byType(ScheduleScreen), findsNothing);
     });
 
+    testWidgets('leaves without asking when a change was undone', (
+      tester,
+    ) async {
+      await openOnTop(tester);
+      await tapMondayAt9(tester);
+      await tapMondayAt9(tester);
+      expect(canSave(tester), isFalse);
+      await goBack(tester);
+
+      expect(find.byType(ScheduleScreen), findsNothing);
+    });
+
     testWidgets('leaves without asking after saving', (tester) async {
       await openOnTop(tester);
       await tapMondayAt9(tester);

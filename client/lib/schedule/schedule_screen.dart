@@ -14,17 +14,23 @@ class ScheduleScreen extends StatefulWidget {
 }
 
 class _ScheduleScreenState extends State<ScheduleScreen> {
-  late final Future<WeekSchedule> _loaded = widget.api.getSchedule();
+  late final Future<WeekSchedule> _loaded = _load();
 
   // Null until the first change.
   WeekSchedule? _edited;
 
-  // The last edited schedule that the API accepted.
+  // What the API has: the schedule it sent, or the last one it accepted.
   WeekSchedule? _saved;
 
   bool _saving = false;
 
-  bool get _hasChanges => _edited != _saved;
+  bool get _hasChanges => _edited != null && !_edited!.hasSameHoursAs(_saved!);
+
+  Future<WeekSchedule> _load() async {
+    final schedule = await widget.api.getSchedule();
+    _saved = schedule;
+    return schedule;
+  }
 
   Future<void> _save() async {
     final schedule = _edited!;
