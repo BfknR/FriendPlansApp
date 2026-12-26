@@ -1,0 +1,29 @@
+/// My usual week: one number per day, with one bit per hour.
+/// Bit 0 is 00:00-01:00. 1 means free, 0 means busy.
+class WeekSchedule {
+  const WeekSchedule(this.masks);
+
+  factory WeekSchedule.fromJson(Map<String, dynamic> json) =>
+      WeekSchedule([for (final day in _dayNames) json[day] as int]);
+
+  /// Seven numbers, from Monday (0) to Sunday (6).
+  final List<int> masks;
+
+  // The names the API uses for each day.
+  static const _dayNames = [
+    'monday',
+    'tuesday',
+    'wednesday',
+    'thursday',
+    'friday',
+    'saturday',
+    'sunday',
+  ];
+
+  /// [day] goes from 0 (Monday) to 6, and [hour] from 0 to 23.
+  bool isFree(int day, int hour) => masks[day] & (1 << hour) != 0;
+
+  Map<String, dynamic> toJson() => {
+    for (var i = 0; i < 7; i++) _dayNames[i]: masks[i],
+  };
+}

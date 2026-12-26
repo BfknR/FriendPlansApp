@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../api/api_client.dart';
+import '../schedule/schedule_screen.dart';
 import 'group.dart';
 
 class GroupsScreen extends StatefulWidget {
@@ -24,12 +25,25 @@ class _GroupsScreenState extends State<GroupsScreen> {
     });
   }
 
+  void _openSchedule() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (context) => ScheduleScreen(api: widget.api),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         title: const Text('My groups'),
         actions: [
+          IconButton(
+            onPressed: _openSchedule,
+            icon: const Icon(Icons.calendar_month),
+            tooltip: 'My usual week',
+          ),
           IconButton(
             onPressed: _reload,
             icon: const Icon(Icons.refresh),

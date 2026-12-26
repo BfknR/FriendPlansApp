@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:friend_plans/api/api_client.dart';
 import 'package:friend_plans/main.dart';
+import 'package:friend_plans/schedule/week_grid.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
@@ -46,5 +47,29 @@ void main() {
     );
 
     expect(find.textContaining('The server answered 401'), findsOneWidget);
+  });
+
+  testWidgets('opens my schedule from the groups screen', (tester) async {
+    await logIn(
+      tester,
+      MockClient(
+        (request) async => switch (request.url.path) {
+          '/dev/token/1' => http.Response('{"token":"abc"}', 200),
+          '/groups' => http.Response('[]', 200),
+          '/me/schedule' => http.Response(
+            '{"userId":1,"monday":0,"tuesday":0,"wednesday":0,"thursday":0,'
+            '"friday":3670016,"saturday":0,"sunday":0}',
+            200,
+          ),
+          _ => http.Response('', 404),
+        },
+      ),
+    );
+
+    await tester.tap(find.byTooltip('My usual week'));
+    await tester.pumpAndSettle();
+
+    final grid = tester.widget<WeekGrid>(find.byType(WeekGrid));
+    expect(grid.schedule.isFree(4, 19), isTrue);
   });
 }
