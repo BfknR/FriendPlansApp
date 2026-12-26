@@ -94,6 +94,16 @@ class ApiClient {
     return Invite.fromJson(json);
   }
 
+  /// Joins the group of an invite. Throws a 404 if it doesn't exist or has
+  /// expired.
+  Future<void> acceptInvite(String code) async {
+    final response = await _http.post(
+      Uri.parse('$_baseUrl/invites/$code/accept'),
+      headers: _authHeaders,
+    );
+    _decode(response);
+  }
+
   Future<WeekSchedule> getSchedule() async {
     final response = await _http.get(
       Uri.parse('$_baseUrl/me/schedule'),

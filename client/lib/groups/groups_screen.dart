@@ -7,6 +7,7 @@ import '../schedule/week_schedule.dart';
 import 'group.dart';
 import 'group_card.dart';
 import 'group_screen.dart';
+import 'join_group_dialog.dart';
 import 'new_group_dialog.dart';
 
 class GroupsScreen extends StatefulWidget {
@@ -65,6 +66,17 @@ class _GroupsScreenState extends State<GroupsScreen> {
     });
   }
 
+  Future<void> _joinGroup() async {
+    final joined = await showDialog<bool>(
+      context: context,
+      builder: (context) => JoinGroupDialog(api: widget.api),
+    );
+    if (joined != true || !mounted) return;
+    setState(() {
+      _groups = widget.api.getGroups();
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -97,11 +109,22 @@ class _GroupsScreenState extends State<GroupsScreen> {
       ),
       // Always visible, below the list.
       bottomNavigationBar: SafeArea(
-        minimum: const EdgeInsets.fromLTRB(20, 8, 20, 20),
-        child: FilledButton.icon(
-          onPressed: _createGroup,
-          icon: const Icon(Icons.add),
-          label: const Text('New group'),
+        minimum: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 4,
+          children: [
+            FilledButton.icon(
+              onPressed: _createGroup,
+              icon: const Icon(Icons.add),
+              label: const Text('New group'),
+            ),
+            TextButton(
+              onPressed: _joinGroup,
+              child: const Text('Join a group'),
+            ),
+          ],
         ),
       ),
     );
