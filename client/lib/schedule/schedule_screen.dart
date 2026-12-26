@@ -14,14 +14,84 @@ class ScheduleScreen extends StatefulWidget {
 }
 
 class _ScheduleScreenState extends State<ScheduleScreen> {
-  late final Future<WeekSchedule> _schedule = widget.api.getSchedule();
+  late final Future<WeekSchedule> _loaded = widget.api.getSchedule();
+
+  // Null until the first change.
+  WeekSchedule? _edited;
+
+  // The last edited schedule that the API accepted.
+  WeekSchedule? _saved;
+
+  bool _saving = false;
+
+  bool get _hasChanges => _edited != _saved;
+
+  Future<void> _save() async {
+    final schedule = _edited!;
+    setState(() => _saving = true);
+
+    String message;
+    try {
+      await widget.api.saveSchedule(schedule);
+      _saved = schedule;
+      message = 'Saved';
+    } catch (error) {
+      message = "Couldn't save your schedule.\n$error";
+    }
+
+    if (!mounted) return;
+    setState(() => _saving = false);
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Future<void> _confirmDiscard() async {
+    final discard = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Discard your changes?'),
+        content: const Text("You haven't saved them yet."),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Keep editing'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Discard'),
+          ),
+        ],
+      ),
+    );
+
+    // Null if the dialog was closed by tapping outside it.
+    if (discard == true && mounted) Navigator.of(context).pop();
+  }
 
   @override
   Widget build(BuildContext context) {
+    return PopScope(
+      canPop: !_hasChanges,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _confirmDiscard();
+      },
+      child: _buildPage(),
+    );
+  }
+
+  Widget _buildPage() {
     return Scaffold(
-      appBar: AppBar(title: const Text('My usual week')),
+      appBar: AppBar(
+        title: const Text('My usual week'),
+        actions: [
+          TextButton(
+            onPressed: _hasChanges && !_saving ? _save : null,
+            child: const Text('Save'),
+          ),
+        ],
+      ),
       body: FutureBuilder<WeekSchedule>(
-        future: _schedule,
+        future: _loaded,
         builder: (context, snapshot) {
           if (snapshot.hasError) {
             return Center(
@@ -34,7 +104,15 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
           if (!snapshot.hasData) {
             return const Center(child: CircularProgressIndicator());
           }
-          return SafeArea(child: WeekGrid(schedule: snapshot.data!));
+
+          final schedule = _edited ?? snapshot.data!;
+          return SafeArea(
+            child: WeekGrid(
+              schedule: schedule,
+              onTapHour: (day, hour) =>
+                  setState(() => _edited = schedule.toggle(day, hour)),
+            ),
+          );
         },
       ),
     );

@@ -4,9 +4,10 @@ import 'week_schedule.dart';
 
 /// Draws a week: one column per day, one row per hour.
 class WeekGrid extends StatefulWidget {
-  const WeekGrid({super.key, required this.schedule});
+  const WeekGrid({super.key, required this.schedule, required this.onTapHour});
 
   final WeekSchedule schedule;
+  final void Function(int day, int hour) onTapHour;
 
   @override
   State<WeekGrid> createState() => _WeekGridState();
@@ -84,9 +85,13 @@ class _WeekGridState extends State<WeekGrid> {
     final colors = Theme.of(context).colorScheme;
     final isFree = widget.schedule.isFree(day, hour);
 
-    return Container(
-      margin: const EdgeInsets.all(1),
-      color: isFree ? colors.primary : colors.surfaceContainerHighest,
+    return GestureDetector(
+      key: ValueKey((day, hour)),
+      onTap: () => widget.onTapHour(day, hour),
+      child: Container(
+        margin: const EdgeInsets.all(1),
+        color: isFree ? colors.primary : colors.surfaceContainerHighest,
+      ),
     );
   }
 }

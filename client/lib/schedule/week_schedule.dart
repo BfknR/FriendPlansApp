@@ -23,6 +23,13 @@ class WeekSchedule {
   /// [day] goes from 0 (Monday) to 6, and [hour] from 0 to 23.
   bool isFree(int day, int hour) => masks[day] & (1 << hour) != 0;
 
+  /// A copy of this schedule with one hour switched between free and busy.
+  WeekSchedule toggle(int day, int hour) {
+    final newMasks = [...masks];
+    newMasks[day] ^= 1 << hour;
+    return WeekSchedule(newMasks);
+  }
+
   Map<String, dynamic> toJson() => {
     for (var i = 0; i < 7; i++) _dayNames[i]: masks[i],
   };

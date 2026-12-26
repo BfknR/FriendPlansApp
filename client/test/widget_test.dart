@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:friend_plans/api/api_client.dart';
 import 'package:friend_plans/main.dart';
@@ -49,7 +50,9 @@ void main() {
     expect(find.textContaining('The server answered 401'), findsOneWidget);
   });
 
-  testWidgets('opens my schedule from the groups screen', (tester) async {
+  testWidgets('opens my schedule and switches an hour by tapping it', (
+    tester,
+  ) async {
     await logIn(
       tester,
       MockClient(
@@ -69,7 +72,17 @@ void main() {
     await tester.tap(find.byTooltip('My usual week'));
     await tester.pumpAndSettle();
 
-    final grid = tester.widget<WeekGrid>(find.byType(WeekGrid));
-    expect(grid.schedule.isFree(4, 19), isTrue);
+    WeekGrid grid() => tester.widget<WeekGrid>(find.byType(WeekGrid));
+    expect(grid().schedule.isFree(4, 19), isTrue);
+
+    // Monday at 09:00, twice: free, then busy again.
+    await tester.tap(find.byKey(const ValueKey((0, 9))));
+    await tester.pump();
+    expect(grid().schedule.isFree(0, 9), isTrue);
+    expect(grid().schedule.isFree(4, 19), isTrue);
+
+    await tester.tap(find.byKey(const ValueKey((0, 9))));
+    await tester.pump();
+    expect(grid().schedule.isFree(0, 9), isFalse);
   });
 }
