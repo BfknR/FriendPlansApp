@@ -1,0 +1,50 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:friend_plans/api/api_client.dart';
+import 'package:friend_plans/main.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+
+void main() {
+  Future<void> logIn(WidgetTester tester, MockClient server) async {
+    final api = ApiClient(httpClient: server, baseUrl: 'http://test');
+    await tester.pumpWidget(FriendPlansApp(api: api));
+    await tester.tap(find.text('Log in'));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('logs in and shows my groups, sending the token', (tester) async {
+    await logIn(
+      tester,
+      MockClient((request) async {
+        if (request.method == 'POST' && request.url.path == '/dev/token/1') {
+          return http.Response('{"token":"abc"}', 200);
+        }
+        expect(request.url.path, '/groups');
+        expect(request.headers['Authorization'], 'Bearer abc');
+        return http.Response('[{"id":2,"name":"Climbing"}]', 200);
+      }),
+    );
+
+    expect(find.text('Climbing'), findsOneWidget);
+  });
+
+  testWidgets('stays on the login screen when the login fails', (tester) async {
+    await logIn(tester, MockClient((_) async => http.Response('', 500)));
+
+    expect(find.text('Log in'), findsOneWidget);
+    expect(find.textContaining('The server answered 500'), findsOneWidget);
+  });
+
+  testWidgets('shows an error when the groups fail to load', (tester) async {
+    await logIn(
+      tester,
+      MockClient((request) async {
+        return request.method == 'POST'
+            ? http.Response('{"token":"abc"}', 200)
+            : http.Response('', 401);
+      }),
+    );
+
+    expect(find.textContaining('The server answered 401'), findsOneWidget);
+  });
+}
