@@ -2,7 +2,6 @@ using Infrastructure;
 using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
 using Domain;
-using System.Data;
 
 namespace Api;
 
@@ -26,16 +25,20 @@ public static class GroupEndpoints
 
             await transaction.CommitAsync();
 
-            return Results.Created($"/groups/{group.Id}", group);
+            return Results.Created($"/groups/{group.Id}", new GroupResponse(group.Id, group.Name, 1));
         });
 
         app.MapGet("/groups", async (FriendPlansDbContext db, ClaimsPrincipal user) =>
         {
             int currentUserId = user.GetUserId();
 
-            List<Group> groups = await db.Groups.Where(g => db.Memberships
+            List<GroupResponse> groups = await db.Groups.Where(g => db.Memberships
                 .Any(m => m.GroupId == g.Id && m.UserId == currentUserId))
                 .OrderBy(g => g.Name)
+                .Select(g => new GroupResponse(
+                    g.Id,
+                    g.Name,
+                    db.Memberships.Count(m => m.GroupId == g.Id)))
                 .ToListAsync();
 
             return Results.Ok(groups);
