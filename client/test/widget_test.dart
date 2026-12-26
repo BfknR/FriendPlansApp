@@ -23,11 +23,15 @@ void main() {
         }
         expect(request.url.path, '/groups');
         expect(request.headers['Authorization'], 'Bearer abc');
-        return http.Response('[{"id":2,"name":"Climbing"}]', 200);
+        return http.Response(
+          '[{"id":2,"name":"Climbing","memberCount":6}]',
+          200,
+        );
       }),
     );
 
     expect(find.text('Climbing'), findsOneWidget);
+    expect(find.text('6 people'), findsOneWidget);
   });
 
   testWidgets('stays on the login screen when the login fails', (tester) async {

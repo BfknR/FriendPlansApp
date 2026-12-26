@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../api/api_client.dart';
 import '../schedule/schedule_screen.dart';
 import 'group.dart';
+import 'group_card.dart';
 
 class GroupsScreen extends StatefulWidget {
   const GroupsScreen({super.key, required this.api, required this.onLogOut});
@@ -75,12 +76,11 @@ class _GroupsScreenState extends State<GroupsScreen> {
           if (groups.isEmpty) {
             return const Center(child: Text("You're not in any group yet."));
           }
-          return ListView.builder(
+          return ListView.separated(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
             itemCount: groups.length,
-            itemBuilder: (context, index) => ListTile(
-              leading: const Icon(Icons.group),
-              title: Text(groups[index].name),
-            ),
+            itemBuilder: (context, index) => GroupCard(group: groups[index]),
+            separatorBuilder: (context, index) => const SizedBox(height: 10),
           );
         },
       ),
